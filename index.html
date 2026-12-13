@@ -1,0 +1,1773 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Моё дерево</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap">
+<style>
+:root{--forest:#17291f;--card:#22392c;--edge:#34533f;--text:#f1f5e6;--mute:#a9c0a8;--amber:#f2b541;--amber-d:#b57a1c;--leaf:#8fd16a}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{height:100%;overflow:hidden;background:var(--forest);color:var(--text);font:14px/1.35 Rubik,ui-rounded,system-ui,sans-serif}
+#app{height:var(--tg-viewport-stable-height,100dvh);max-width:520px;margin:0 auto;display:flex;flex-direction:column}
+header{display:flex;gap:8px;padding:calc(8px + var(--tg-content-safe-area-inset-top,0px) + var(--tg-safe-area-inset-top,0px)) 10px 6px;background:#6fbbe8}
+.res{flex:1;display:grid;grid-template-columns:28px 1fr;column-gap:6px;align-items:center;background:#14241bd9;border:1px solid #ffffff2e;border-radius:40px;padding:4px 10px 4px 5px}
+.res .i{grid-row:span 2;width:28px;height:28px}
+.res b{white-space:nowrap;font-size:15px;line-height:1.1;font-variant-numeric:tabular-nums}
+.res small{font-size:10px;color:var(--mute);line-height:1.1}
+.i{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.22em;flex:none}
+#scene{position:relative;flex:1;min-height:0}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#hint{position:absolute;left:10px;right:10px;top:6px;text-align:center;pointer-events:none}
+#hint b{display:inline-block;background:#fbf7e8;color:#22301f;border-radius:20px;padding:3px 12px;font-size:12px;margin-bottom:4px}
+#hint span{display:inline-block;background:#14241bbf;border-radius:20px;padding:5px 13px;font-weight:500;font-size:12px}
+#panel{position:relative;height:38%;display:flex;flex-direction:column;background:var(--forest);border-radius:22px 22px 0 0;margin-top:-18px;box-shadow:0 -6px 18px #0004}
+#list{flex:1;overflow-y:auto;padding:12px 10px 6px;touch-action:pan-y;overscroll-behavior:contain}
+.item{display:flex;align-items:center;gap:11px;background:var(--card);border-radius:18px;padding:10px;margin-bottom:8px}
+.ico{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#10201780;font-size:24px}
+.ico .i{width:32px;height:32px}
+.txt{flex:1;min-width:0}.txt b{display:block;font-weight:700}.txt small,#list>small{display:block;color:var(--mute);font-size:12px}
+.bar{height:6px;background:#10201799;border-radius:6px;margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;border-radius:6px;background:var(--leaf)}
+button{font:inherit;font-weight:700;border:0;border-radius:40px;padding:9px 12px;min-width:90px;background:var(--amber);color:#2c1c05;box-shadow:0 3px 0 var(--amber-d);cursor:pointer}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--amber-d)}
+button:disabled{background:#3b5546;color:#b7c9b6;box-shadow:none;cursor:default}
+button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+nav{display:flex;gap:4px;padding:6px 8px calc(6px + var(--tg-safe-area-inset-bottom,env(safe-area-inset-bottom)));background:#101e16}
+nav button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;background:none;color:var(--mute);box-shadow:none;border-radius:16px;font-size:12px;font-weight:500}
+nav button .i{width:24px;height:24px}
+nav button:active{box-shadow:none}
+nav button.on{background:var(--card);color:var(--text)}
+h3{font-size:14px;margin:12px 4px 8px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stats div{background:var(--card);border-radius:16px;padding:8px 4px;text-align:center;font-size:11px;color:var(--mute)}.stats b{display:block;font-size:17px;color:var(--text)}
+.locked{opacity:.6}
+nav button{position:relative}nav button.dot::after{content:"";position:absolute;top:5px;right:calc(50% - 20px);width:10px;height:10px;border-radius:50%;background:var(--amber)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.grid div{background:var(--card);border-radius:16px;padding:9px 10px;font-size:12px;color:var(--mute)}.grid b{display:block;color:var(--text);font-size:13px}
+button.ghost{background:none;color:var(--mute);box-shadow:none;width:100%;margin:8px 0;border:1px solid var(--edge)}
+#toast{position:fixed;left:16px;right:16px;top:46%;max-width:360px;margin:auto;background:#fbf7e8;color:#20301f;border:2px solid var(--amber);border-radius:18px;padding:12px 16px;text-align:center;font-weight:700;opacity:0;transform:translateY(12px);transition:.3s;pointer-events:none;z-index:9}
+#toast.show{opacity:.97;transform:none}
+#sheet{position:fixed;inset:0;z-index:8;display:none;align-items:flex-end;justify-content:center;background:#0009}
+#sheet.open{display:flex}
+#sheet>div{width:100%;max-width:520px;max-height:86%;display:flex;flex-direction:column;background:var(--forest);border-radius:22px 22px 0 0;padding:12px 10px calc(12px + var(--tg-safe-area-inset-bottom,env(safe-area-inset-bottom)))}
+#sheetHead{display:flex;justify-content:space-between;align-items:center;padding:0 4px 10px;font-size:17px;font-weight:800}
+#sheetHead button{min-width:0;padding:6px 14px}
+#sheetBody{overflow-y:auto;touch-action:pan-y}
+#sheetBody small{color:var(--mute);font-size:12px}#sheetBody .txt small{display:block}
+#sheetBody canvas,#sheetBody img:not(.i){width:100%;height:auto;border-radius:16px;display:block}
+.trees{display:grid;grid-template-columns:1fr 1fr;gap:8px}.trees figure{background:var(--card);border-radius:18px;padding:6px;text-align:center;font-size:12px}
+.wide{width:100%;margin-top:10px}
+#app.full #panel{display:none}
+#banner{position:absolute;left:66px;right:12px;top:34%;text-align:center;pointer-events:none;opacity:0;transform:scale(.6);transition:.35s cubic-bezier(.2,1.6,.4,1)}
+#banner.show{opacity:1;transform:none}
+#banner b{display:inline-block;background:#fbf7e8;color:#22301f;border:3px solid var(--amber);border-radius:24px;padding:12px 22px;font-size:21px;font-weight:800;box-shadow:0 8px 24px #0006}
+#menuBtn,#menu button{position:relative;min-width:0;border-radius:16px;background:#14241bcc;color:var(--text);box-shadow:none;font-size:19px;line-height:1.15}
+#menuBtn{position:absolute;left:8px;top:66px;width:50px;padding:6px 0 4px}
+#menuBtn small,#menu small{display:block;font-size:10px;font-weight:500}
+#menu{position:absolute;left:64px;top:66px;display:none;grid-template-columns:repeat(3,70px);gap:6px;background:#14241be6;padding:8px;border-radius:20px;z-index:3}
+#menu.open{display:grid}
+#menu button{background:var(--card);padding:7px 0 5px}
+#menuBtn.dot::after,#menu button.dot::after{content:"";position:absolute;top:-2px;right:-2px;width:11px;height:11px;border-radius:50%;background:var(--amber)}
+#list .grid3{margin-bottom:8px}#list button.tile{min-width:0;background:var(--card);color:var(--text);box-shadow:none;border-radius:16px;font-size:12px}#list button.tile span{display:block;font-size:24px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px}
+#sheetBody button.bed{min-width:0;background:#6f4a30;color:#fff;box-shadow:none;border-radius:16px;padding:10px 0;font-size:12px}
+#sheetBody button.bed span{display:block;font-size:30px}#sheetBody button.bed.ripe{background:var(--amber);color:#2c1c05}
+#sheetBody button.soilcell,.hole{min-width:0;aspect-ratio:1;border-radius:12px;padding:0;display:grid;place-items:center;font-size:24px}
+#sheetBody button.soilcell{background:radial-gradient(circle at 30% 30%,#a87048,#6b4029);box-shadow:inset 0 -4px 0 #0004}
+.hole{background:#10201799}.find{background:var(--card);border-radius:14px;padding:8px 4px;text-align:center;font-size:11px;color:var(--mute)}.find span{display:block;font-size:26px}
+.pair{display:flex;flex-direction:column;gap:7px}.pair button{padding:6px 10px;font-size:12px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="res"><span data-ic="earth"></span><b id="rEarth">0</b><small>земля</small></div>
+    <div class="res"><span data-ic="leaf"></span><b id="rLeaves">0</b><small>листва</small></div>
+    <div class="res"><span data-ic="gem"></span><b id="rGems">0</b><small>алмазы</small></div>
+  </header>
+  <div id="scene"><canvas id="cv"></canvas><div id="hint"><b id="date"></b><br><span id="hintText"></span></div>
+    <div id="banner"><b></b></div>
+    <button id="menuBtn" aria-expanded="false">☰<small>Меню</small></button>
+    <div id="menu">
+      <button data-sheet="quests">📋<small>Задания</small></button>
+      <button data-sheet="guest">🐾<small>Гости</small></button>
+      <button data-sheet="pantry">🧺<small>Кладовая</small></button>
+      <button data-sheet="beds">🥕<small>Грядки</small></button>
+      <button data-sheet="dig">⛏️<small>Раскопки</small></button>
+      <button data-sheet="shop">🛍️<small>Лавка</small></button>
+      <button data-sheet="places">🗺️<small>Места</small></button>
+      <button data-sheet="garden">🏞️<small>Мой сад</small></button>
+      <button data-sheet="share">📷<small>Фото</small></button>
+      <button data-full="1">⛶<small id="fullText">Весь сад</small></button>
+    </div></div>
+  <section id="panel">
+    <div id="list"></div>
+    <nav>
+      <button data-tab="grow" class="on"><span data-ic="sprout"></span>Рост</button>
+      <button data-tab="soil"><span data-ic="earth"></span>Земля</button>
+      <button data-tab="trees"><span data-ic="oak"></span>Деревья</button>
+      <button data-tab="eco"><span data-ic="eco"></span>Природа</button>
+      <button data-tab="profile"><span data-ic="person"></span>Профиль</button>
+    </nav>
+  </section>
+</div>
+<div id="sheet" role="dialog" aria-modal="true"><div><div id="sheetHead"><span id="sheetTitle"></span><button id="sheetClose">Закрыть</button></div><div id="sheetBody"></div></div></div>
+<div id="toast"></div>
+
+<script>
+(() => {
+"use strict";
+const tg = window.Telegram && window.Telegram.WebApp;
+const tgAt = v => !!(tg && tg.isVersionAtLeast && tg.isVersionAtLeast(v));
+const user = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+const BOT_LINK = ""; // сюда вставь ссылку на своего бота, например "https://t.me/my_tree_bot"
+const SPROUT = 5; // уровень корней, на котором появляется росток
+
+/* ---------- Данные игры (цены и бонусы меняются здесь) ---------- */
+const UPGRADES = [
+  {id:"roots", ico:"🫚", name:"Корни", cur:"earth", base:12, mult:1.45,
+   desc:l => l < SPROUT ? `До ростка: ${SPROUT-l} ур.` : "+0.5 🍃 за тап",
+   tiers:["Тонкие корешки","Крепкие корни","Глубокие корни","Корни с грибницей","Светящаяся грибница","Корни мира"]},
+  {id:"water", ico:"💧", name:"Автополив", cur:"leaves", base:150, mult:1.46, need:SPROUT,
+   desc:() => "+15 🍃 каждые 10 сек за уровень",
+   tiers:["Лейка на подставке","Шланг с разбрызгивателем","Капельный полив","Дождевальная вертушка","Водонапорная башня","Личная тучка"]},
+  {id:"fert", ico:"🌾", name:"Удобрение", cur:"leaves", base:100, mult:1.48, need:SPROUT,
+   desc:() => "+1 🍃 за тап",
+   tiers:["Мешок удобрения","Компостный ящик","Садовая тачка","Компостная бочка","Теплица для рассады","Лаборатория агронома"]},
+  {id:"worms", ico:"🪱", name:"Дождевые черви", cur:"leaves", base:200, mult:1.54, need:SPROUT,
+   desc:() => "+1 🟤 за тап по земле и +2 🟤 за 10 сек",
+   tiers:["Один червячок","Семья червей","Ходы в почве","Крот-помощник","Норка крота","Подземный город"]},
+  {id:"sun", ico:"☀️", name:"Солнечный свет", cur:"leaves", base:750, mult:1.6, need:SPROUT,
+   desc:() => "+5% ко всей листве",
+   tiers:["Утреннее солнце","Яркое солнце","Летний зной","Радуга","Золотой час","Солнце и звёзды"]},
+  {id:"bees", ico:"🐝", name:"Пчёлы", cur:"leaves", base:3000, mult:1.5, need:SPROUT,
+   desc:() => "Опыляют: +60 🍃 каждые 10 сек",
+   tiers:["Дикий улей","Деревянный улей","Двойной улей","Пасека","Большая пасека","Золотой улей"]},
+  {id:"birds", ico:"🐦", name:"Птицы", cur:"leaves", base:12500, mult:1.52, need:SPROUT,
+   desc:() => "Защищают от вредителей: +200 🍃 каждые 10 сек",
+   tiers:["Гнездо","Скворечник","Скворечник и кормушка","Птичий домик в два этажа","Совиное дупло","Жар-птица"]},
+  {id:"hoe", ico:"⛏️", name:"Рыхлитель", cur:"earth", base:62, mult:1.52, soil:1,
+   desc:() => "+1 🟤 за тап по земле",
+   tiers:["Палочка","Тяпка","Лопата","Садовые вилы","Культиватор","Мини-трактор"]},
+  {id:"mulch", ico:"🪵", name:"Мульча", cur:"earth", base:150, mult:1.5, need:SPROUT, soil:1,
+   desc:() => "+3 🟤 каждые 10 сек",
+   tiers:["Щепа","Кора","Речная галька","Цветочный бордюр","Каменное кольцо","Золотое кольцо"]},
+  {id:"minerals", ico:"💠", name:"Минералы", cur:"earth", base:375, mult:1.6, need:SPROUT, soil:1,
+   desc:() => "+2% ко всей листве",
+   tiers:["Песчинки соли","Кварц","Медная жила","Малахит","Аметисты","Алмазная россыпь"]},
+  {id:"spring", ico:"⛲", name:"Подземный источник", cur:"earth", base:1250, mult:1.56, need:SPROUT, soil:1,
+   desc:() => "+40 🍃 каждые 10 сек",
+   tiers:["Влажное пятно","Лужица","Ключ","Подземный ручей","Озерцо","Живая вода"]},
+  {id:"fence", ico:"🚧", name:"Забор", cur:"leaves", base:375, mult:1.48, need:SPROUT,
+   desc:l => `Сад копит без тебя ${offlineHours()} ч (+15 мин за уровень, до 12 ч)`,
+   tiers:["Колышки","Дощатый забор","Белый штакетник","Каменная ограда","Кованая решётка","Золотая ограда"]},
+  {id:"lamp", ico:"🏮", name:"Фонарь", cur:"leaves", base:1250, mult:1.54, need:SPROUT,
+   desc:() => "Ночью +3% листвы за уровень",
+   tiers:["Свеча","Керосиновая лампа","Садовый фонарь","Двойной фонарь","Гирлянда","Волшебные огни"]},
+  {id:"bench", ico:"🪑", name:"Место отдыха", cur:"leaves", base:2250, mult:1.54, need:SPROUT,
+   desc:() => "+4% к урожаю плодов",
+   tiers:["Пенёк","Бревно","Скамейка","Столик с чаем","Зонтик и скамейка","Беседка"]},
+  {id:"house", ico:"🏠", name:"Домик на дереве", cur:"leaves", base:20000, mult:1.6, need:SPROUT, minGrowth:90,
+   desc:() => "+100 🍃 каждые 10 сек",
+   tiers:["Дощечки","Площадка","Шалаш","Домик с окном","Два этажа","Замок в кроне"]},
+  {id:"compost", ico:"♻️", name:"Компостная яма", cur:"earth", base:200, mult:1.45, soil:1,
+   desc:l => `Грядки растут быстрее на ${l*2}%`,
+   tiers:["Ямка","Деревянный короб","Два короба","Компостер","Биореактор","Фабрика перегноя"]},
+  {id:"drain", ico:"🕳️", name:"Дренаж", cur:"earth", base:250, mult:1.45, need:SPROUT, soil:1,
+   desc:() => `Лопатки для раскопок: одна за ${Math.round(shovelMs()/1000)} сек`,
+   tiers:["Канавка","Гравий","Глиняная труба","Колодец","Система труб","Подземные ворота"]}
+];
+const TREES = [
+  {id:"oak", name:"Дуб", ico:"🌳", cost:0, trunk:"#76502f", leaves:["#3f7d32","#5a9a3c","#74b04a"]},
+  {id:"birch", name:"Берёза", ico:"🌿", cost:5, trunk:"#eeeae0", leaves:["#79b83f","#98cf52","#b6df6c"]},
+  {id:"maple", name:"Клён", ico:"🍁", cost:10, trunk:"#6b4636", leaves:["#c8432a","#e5722a","#f0a030"]},
+  {id:"spruce", name:"Ель", ico:"🌲", cost:15, trunk:"#5d3f2b", leaves:["#1f5b45","#2c7254","#3c8a63"]},
+  {id:"sakura", name:"Сакура", ico:"🌸", cost:25, trunk:"#5a3a37", leaves:["#e98bab","#f5adc4","#ffd3e0"]},
+  {id:"apple", name:"Яблоня", ico:"🍎", cost:20, trunk:"#7a5236", leaves:["#4a8c34","#67a844","#86c258"]},
+  {id:"rowan", name:"Рябина", ico:"🍒", cost:30, trunk:"#6f625a", leaves:["#557f2f","#739a3a","#93b34c"]},
+  {id:"willow", name:"Ива", ico:"🌾", cost:35, trunk:"#6a5a3c", leaves:["#8aa844","#a6c25a","#c2d878"]},
+  {id:"pine", name:"Сосна", ico:"🌲", cost:40, trunk:"#b0653a", leaves:["#24553a","#357048","#4c8a54"]},
+  {id:"palm", name:"Пальма", ico:"🌴", cost:50, trunk:"#a9824f", leaves:["#2f8a4a","#45a555","#66bf62"]},
+  {id:"baobab", name:"Баобаб", ico:"🌳", cost:60, trunk:"#a07860", leaves:["#5f8f36","#7aa844","#98c056"]},
+  {id:"magic", name:"Волшебное дерево", ico:"✨", cost:100, trunk:"#4b3a78", leaves:["#3fc7c0","#8f7cf0","#f08fd8"]}
+];
+const EVERGREEN = ["spruce","pine","palm","magic"]; // не желтеют осенью
+const STAGES = [[0,"Росток"],[12,"Саженец"],[40,"Молодое деревце"],[90,"Дерево"],[170,"Крепкое дерево"],[280,"Могучее дерево"],[420,"Древний великан"]];
+const lv = id => S.lv[id] || 0;
+const SEASONS = [
+  {name:"Зима", ico:"❄️", bonus:"+50% земли"},
+  {name:"Весна", ico:"🌷", bonus:"+10% листвы"},
+  {name:"Лето", ico:"🌞", bonus:"автополив +25%"},
+  {name:"Осень", ico:"🍂", bonus:"плоды дают вдвое больше"}
+];
+const DAY_MS = 3 * 60e3; // один игровой день
+const MONTHS = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
+const gameDay = () => { if (!S.startAt) S.startAt = now(); return Math.max(0, Math.floor((now() - S.startAt) / DAY_MS)); };
+const dayPart = () => { gameDay(); return ((now() - S.startAt) % DAY_MS) / DAY_MS; };
+const gameDate = (n = gameDay()) => new Date(Date.UTC(2026, 11, 13 + n));
+const dateText = n => { const d = gameDate(n); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
+const season = () => Math.floor(((gameDate().getUTCMonth() + 1) % 12) / 3);
+const FRUITS = {oak:["🌰","Жёлуди"], birch:["🌾","Серёжки"], maple:["🍂","Крылатки"], spruce:["🌰","Шишки"], sakura:["🍒","Вишни"], apple:["🍎","Яблоки"], rowan:["🍒","Гроздья рябины"], willow:["🌾","Серёжки"], pine:["🌰","Шишки"], palm:["🥥","Кокосы"], baobab:["🥭","Плоды баобаба"], magic:["🔮","Звёздные плоды"]};
+const FRUIT_MS = 3 * 3600e3;
+const GUESTS = [[2,"🦋","Бабочка"],[5,"🐞","Божья коровка"],[9,"🐿️","Белка"],[13,"🐇","Заяц"],[17,"🦊","Лиса"],[22,"🦌","Олень"]];
+const REWARD = {tap1:1,tap500:1,sprout:1,leaf1k:1,water10:2,bees1:2,soil30:2,tap5000:3,leaf100k:3,roots20:3,birds1:3,tree55:3,pest10:3,fruit5:3,eco1:3,spring:3,house1:3,leaf1m:5,days7:5,streak7:5,eco10:8,tree260:10,forest:10,year:10,bloom:3,wish:1,decor5:5,crop50:3,jam10:3,help10:5,deep5:5,arts:10,travel:5};
+const LEVEL_NAME = r => r >= 8 ? "легендарное" : r >= 5 ? "сложное" : r >= 2 ? "среднее" : "простое";
+const offlineHours = () => Math.min(12, 4 + lv("fence") * 0.25);
+const harmony = () => Math.min(...["water","fert","worms","sun","bees","birds"].map(lv));
+const ACH = [
+  ["tap1","👆","Первое касание","Сделать первый тап",() => [S.taps,1]],
+  ["tap500","✋","Заботливые руки","500 тапов",() => [S.taps,500]],
+  ["tap5000","💪","Неутомимый садовник","5 000 тапов",() => [S.taps,5000]],
+  ["sprout","🌱","Рождение","Вырастить росток",() => [lv("roots"),SPROUT]],
+  ["leaf1k","🍃","Шелест","Собрать 1 000 листьев",() => [S.total,1000]],
+  ["leaf100k","🍂","Листопад","Собрать 100 000 листьев",() => [S.total,100000]],
+  ["leaf1m","🌪️","Лесная буря","Собрать 1 000 000 листьев",() => [S.total,1000000]],
+  ["water10","🚿","Ирригатор","Автополив 10 уровня",() => [lv("water"),10]],
+  ["roots20","⚓","Крепко стою","Корни 20 уровня",() => [lv("roots"),20]],
+  ["bees1","🍯","Пчеловод","Завести пчёл",() => [lv("bees"),1]],
+  ["birds1","🪺","Новосёлы","Приютить птиц",() => [lv("birds"),1]],
+  ["tree55","🌳","Настоящее дерево","90 уровней роста",() => [growth(),90]],
+  ["tree260","🏔️","Древний великан","420 уровней роста",() => [growth(),420]],
+  ["days7","📅","Неделя заботы","Зайти в игру 7 дней",() => [S.days,7]],
+  ["pest10","🐛","Защитник сада","Прогнать 10 гусениц",() => [S.pests,10]],
+  ["fruit5","🧺","Урожай","Собрать плоды 5 раз",() => [S.harvests,5]],
+  ["eco1","🌍","Экосистема","Завести все 6 частей сада",() => [harmony(),1]],
+  ["eco10","🦌","Гармония природы","Гармония 10 уровня",() => [harmony(),10]],
+  ["streak7","🔥","Верный друг","7 дней подряд",() => [S.streak,7]],
+  ["spring","🌷","Пережил зиму","Дождаться весны",() => [gameDay(),78]],
+  ["year","🗓️","Круглый год","Прожить год в саду",() => [gameDay(),365]],
+  ["soil30","⛏️","Землекоп","30 действий с землёй",() => [S.acts,30]],
+  ["house1","🏠","Новоселье","Построить домик на дереве",() => [lv("house"),1]],
+  ["bloom","🌺","Первое цветение","Дождаться цветения (весна, 90 уровней роста)",() => [S.bloomed ? 1 : 0,1]],
+  ["wish","🌠","Желание загадано","Поймать падающую звезду",() => [S.stars,1]],
+  ["decor5","🎀","Уютный сад","Купить 5 украшений",() => [Object.keys(S.decor).length,5]],
+  ["crop50","🥕","Огород","Собрать 50 штук с грядок",() => [S.crops,50]],
+  ["jam10","🍯","Заготовки","Сварить 10 банок варенья",() => [S.jams,10]],
+  ["help10","🤝","Добрый хозяин","Помочь 10 гостям",() => [S.helped,10]],
+  ["deep5","🕳️","Глубоко копает","Дойти до 5 слоя",() => [S.dig ? S.dig.depth : 0,5]],
+  ["arts","🏛️","Музей сада","Собрать все находки",() => [S.arts.length,ARTIFACTS.length]],
+  ["travel","🗺️","Путешественник","Открыть все места",() => [S.places.length,PLACES.length]],
+  ["forest","🏞️","Дендролог","Открыть все деревья",() => [S.owned.length,TREES.length]]
+];
+
+/* ---------- Защита ---------- */
+// Время берём у сервера, где лежит игра. Без связи — часы устройства, но назад они не идут.
+let offset = 0, synced = false;
+const now = () => synced ? Date.now() + offset : Math.max(Date.now(), (S && S.seen) || 0);
+async function syncTime(){
+  if (!location.protocol.startsWith("http")) return;
+  try {
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 2500);
+    const res = await fetch(`${location.pathname}?time=${Math.random()}`, {method:"HEAD", cache:"no-store", signal:stop.signal});
+    clearTimeout(timer);
+    const server = Date.parse(res.headers.get("date"));
+    if (server) { offset = server - Date.now(); synced = true; }
+  } catch(e) {}
+}
+// подпись не даёт поправить цифры в сохранении руками
+function hash(str){
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (let i = 0; i < str.length; i++) { const k = str.charCodeAt(i); a = Math.imul(a ^ k, 2654435761); b = Math.imul(b ^ k, 1597334677); }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return (b >>> 0).toString(36) + (a >>> 0).toString(36);
+}
+const sign = data => hash(["kor", data, user ? user.id : 0, "list"].join("|"));
+const pack = data => `${sign(data)}.${data}`;
+const unpack = raw => { if (!raw) return null; const i = raw.indexOf("."), data = raw.slice(i+1); return raw.slice(0,i) === sign(data) ? data : null; };
+
+/* ---------- Состояние и сохранение ---------- */
+const fresh = () => ({t:0,earth:0,leaves:0,gems:0,total:0,taps:0,lv:{},tree:"oak",owned:["oak"],ach:[],lastVisit:"",days:0,streak:0,fruitAt:0,harvests:0,pests:0,sound:true,startAt:0,planted:0,claimed:[],garden:{},acts:0,cd:{},seen:0,boostLeaf:0,boostEarth:0,lastSeason:-1,buys:0,quests:null,decor:{},tutorial:false,wateredDay:-1,starDay:-1,bloomed:false,stars:0,nyYear:0,dayMs:0,soilXp:0,pantry:{},beds:[0],crops:0,jams:0,dig:null,arts:[],shovels:10,shovelAt:0,visit:null,nextVisit:0,helped:0,place:"meadow",places:["meadow"],music:true,holiSeen:""});
+let S = fresh(), cloudReady = false, tab = "grow", dirty = false;
+
+const parse = s => { try { const o = JSON.parse(s); return o && typeof o === "object" ? Object.assign(fresh(), o) : null; } catch(e) { return null; } };
+const SAVE_KEY = "tree_save_v2", LOCAL_SAVE = SAVE_KEY + (user ? "_" + user.id : "");
+function save(){
+  S.t = now(); S.seen = synced ? S.t : Math.max(S.seen, S.t); dirty = false;
+  const data = pack(JSON.stringify(S, (k,v) => typeof v === "number" ? Math.round(v*100)/100 : v));
+  try { localStorage.setItem(LOCAL_SAVE, data); } catch(e) {}
+  if (cloudReady) try { saveCloud(data); } catch(e) {}
+}
+const PART = 4000, PARTS = [SAVE_KEY, SAVE_KEY+"_1", SAVE_KEY+"_2", SAVE_KEY+"_3"];
+function saveCloud(data){
+  PARTS.forEach((key,i) => tg.CloudStorage.setItem(key, data.slice(i*PART, (i+1)*PART)));
+}
+const readSave = raw => parse(unpack(raw)); // только сохранения с верной подписью
+function load(done){
+  let local = null, finished = false;
+  try { local = readSave(localStorage.getItem(LOCAL_SAVE)); } catch(e) {}
+  const finish = cloud => {
+    if (finished) return;
+    const best = cloud && (!local || cloud.t > local.t) ? cloud : local;
+    if (best) S = best;
+    finished = true; done();
+  };
+  if (!(tgAt("6.9") && tg.CloudStorage && user)) return finish(null);
+  const timer = setTimeout(() => finish(null), 2500);
+  tg.CloudStorage.getItems(PARTS, (err, values) => {
+    clearTimeout(timer);
+    if (err) return finish(null);
+    cloudReady = true;
+    const cloud = readSave(PARTS.map(k => values[k] || "").join(""));
+    if (!finished) finish(cloud);
+    else if (cloud && cloud.total + cloud.taps > S.total + S.taps) { S = cloud; renderList(); }
+  });
+}
+
+/* ---------- Экономика ---------- */
+// погода меняется каждый игровой день и одинакова при перезаходе
+const WEATHER = {
+  clear:{ico:"", name:"ясно"},
+  rain:{ico:"🌧️", name:"дождь", note:"авто +25%"},
+  drought:{ico:"🥵", name:"засуха", note:"листвы −30%, увлажни почву"},
+  wind:{ico:"💨", name:"ветер", note:"тап +25%"},
+  blizzard:{ico:"🌨️", name:"метель", note:"земля +25%"}
+};
+function weatherOn(day){
+  if (day === 0) return "clear";
+  const r = Math.abs(Math.sin(day*91.7 + 13.1)*9973) % 1, m = gameDate(day).getUTCMonth();
+  const se = Math.floor(((m+1) % 12) / 3);
+  if (se === 0) return r < 0.25 ? "blizzard" : "clear";
+  if (r < 0.22) return "rain";
+  if (se === 2) return r < 0.37 ? "drought" : "clear";
+  return r < 0.4 ? "wind" : "clear";
+}
+const weatherNow = () => weatherOn(gameDay());
+const thirsty = () => weatherNow() === "drought" && S.wateredDay !== gameDay() && lv("water") < 30;
+const starNight = () => phase() === "night" && S.starDay !== gameDay() && Math.abs(Math.sin(gameDay()*47.3)*5417) % 1 < 0.2;
+const starPos = () => { const k = (time/5) % 1; return [W*(0.95 - k*0.7), 100 + k*G*0.3]; };
+const blooming = () => season() === 1 && growth() >= 90;
+
+const QUESTS = {
+  taps:{ico:"👆", text:"Сделать 200 тапов", need:200, gems:1, val:() => S.taps},
+  acts:{ico:"⛏️", text:"Сделать 3 действия с землёй", need:3, gems:1, val:() => S.acts},
+  buys:{ico:"🛠️", text:"Купить 5 улучшений", need:5, gems:1, val:() => S.buys},
+  pests:{ico:"🐛", text:"Прогнать гусеницу", need:1, gems:2, val:() => S.pests, ok:() => sprouted()},
+  harvests:{ico:"🧺", text:"Собрать урожай", need:1, gems:2, val:() => S.harvests, ok:() => growth() >= 40}
+};
+const realDay = () => { const d = new Date(now()); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; };
+function quests(){ // три новых задания каждые настоящие сутки
+  if (!S.quests || S.quests.day !== realDay()) {
+    const pool = Object.keys(QUESTS).filter(id => !QUESTS[id].ok || QUESTS[id].ok());
+    const start = Math.floor(now()/864e5) % pool.length;
+    S.quests = {day:realDay(), list:[0,1,2].map(i => { const id = pool[(start+i) % pool.length]; return {id, base:QUESTS[id].val(), done:false}; })};
+  }
+  return S.quests.list;
+}
+const questProgress = q => Math.min(QUESTS[q.id].need, QUESTS[q.id].val() - q.base);
+const questReady = q => !q.done && questProgress(q) >= QUESTS[q.id].need;
+
+const DECOR = [
+  ["flag","🚩","Флажок",5], ["gnome","🧙","Садовый гном",6], ["kite","🪁","Воздушный змей",8], ["swing","🛝","Качели",10],
+  ["cat","🐈","Кот-сторож",12], ["lights","🏮","Цветные фонарики",15], ["fountain","⛲","Фонтан",20], ["star","⭐","Звезда на макушке",30]
+];
+function buyDecor(id){
+  const d = DECOR.find(x => x[0] === id);
+  if (id in S.decor) S.decor[id] = !S.decor[id];
+  else { if (S.gems < d[3]) return; S.gems -= d[3]; S.decor[id] = true; toast(`${d[1]} Куплено: ${d[2]}`); haptic("ok"); sound("buy"); }
+  checkAch(); save(); hud();
+}
+
+const sprouted = () => lv("roots") >= SPROUT;
+const growth = () => sprouted() ? UPGRADES.reduce((a,u) => a + lv(u.id), 0) - SPROUT : 0;
+const boosted = k => now() < S[k];
+const sunK = () => (1 + lv("sun")*0.05) * (1 + lv("minerals")*0.02) * (1 + harmony()*0.02)
+  * (season() === 1 ? 1.1 : 1) * (phase() === "night" ? 1 + lv("lamp")*0.03 : 1) * (boosted("boostLeaf") ? 2 : 1) * (thirsty() ? 0.7 : 1);
+const leafTap = () => (1 + Math.max(0, lv("roots") - SPROUT) * 0.5 + lv("fert")) * sunK() * (weatherNow() === "wind" ? 1.25 : 1);
+const leafSec = () => (lv("water") * 1.5 * (season() === 2 ? 1.25 : 1) + lv("bees")*6 + lv("birds")*20 + lv("spring")*4 + lv("house")*10) * sunK() * (weatherNow() === "rain" ? 1.25 : 1);
+const earthK = () => (season() === 0 ? 1.5 : 1) * (boosted("boostEarth") ? 2 : 1) * (1 + soilLevel()*0.03) * (weatherNow() === "blizzard" ? 1.25 : 1);
+const earthTap = () => (1 + lv("worms") + lv("hoe")) * earthK();
+const earthSec = () => (lv("worms")*0.2 + lv("mulch")*0.3) * earthK();
+const fruitGain = () => (leafTap()*30 + leafSec()*120) * (1 + lv("bees")*0.05 + lv("bench")*0.04) * (season() === 3 ? 2 : 1);
+const fruitsReady = () => growth() >= 40 && now() >= S.fruitAt;
+const cost = u => Math.floor(u.base * Math.pow(u.mult, lv(u.id)));
+const fmt = n => { n = Math.floor(n); if (n < 10000) return String(n);
+  const u = ["тыс","млн","млрд","трлн"]; let i = -1; do { n /= 1000; i++; } while (n >= 1000 && i < u.length-1);
+  return (n < 100 ? Math.floor(n*10)/10 : Math.floor(n)) + " " + u[i]; };
+const tierOf = l => Math.min(5, Math.floor(l / 10));
+
+const haptic = type => { if (tgAt("6.1")) try { type === "tap" ? tg.HapticFeedback.impactOccurred("light") : tg.HapticFeedback.notificationOccurred("success"); } catch(e) {} };
+const queue = []; let toasting = false;
+function toast(msg){ queue.push(msg); if (!toasting) nextToast(); }
+function nextToast(){
+  const el = document.getElementById("toast"), msg = queue.shift();
+  if (!msg) { toasting = false; return; }
+  toasting = true; el.textContent = msg; el.classList.add("show");
+  setTimeout(() => { el.classList.remove("show"); setTimeout(nextToast, 300); }, 1900);
+}
+
+function buy(id){
+  const u = UPGRADES.find(x => x.id === id), price = cost(u);
+  if (S[u.cur] < price || (u.minGrowth && growth() < u.minGrowth)) return;
+  const before = lv(id), wasSprout = sprouted(), stageWas = stageIndex();
+  S[u.cur] -= price; S.lv[id] = before + 1; S.buys++;
+  flash = {id, t:1}; haptic("ok"); sound("buy");
+  if (!wasSprout && sprouted()) toast("🌱 Появился росток! Тапай по нему и собирай листву");
+  else if (before === 0 && u.need) toast(`${u.ico} Куплено: ${u.tiers[0]}`);
+  else if (tierOf(before) !== tierOf(before+1)) toast(`✨ ${u.name}: теперь «${u.tiers[tierOf(before+1)]}»`);
+  const stage = stageIndex();
+  if (stage > stageWas) celebrate(stage === 0 ? "🌱 Росток появился!" : `🎉 Новая стадия: ${STAGES[stage][1]}`);
+  checkAch(); save(); renderList(); hud();
+}
+const PER_TREE = ["lv","leaves","earth","fruitAt","planted"];
+function pickTree(id){
+  const t = TREES.find(x => x.id === id);
+  if (id === S.tree) return;
+  if (!S.owned.includes(id)) {
+    if (S.gems < t.cost) return;
+    S.gems -= t.cost; S.owned.push(id); haptic("ok");
+  }
+  S.garden[S.tree] = Object.fromEntries(PER_TREE.map(k => [k, S[k]]));
+  const saved = S.garden[id] || {lv:{}, leaves:0, earth:0, fruitAt:0, planted:gameDay()};
+  Object.assign(S, saved); delete S.garden[id]; S.tree = id; pest = null; shownH = 0; parts.length = 0;
+  toast(sprouted() ? `${t.ico} ${t.name} снова перед тобой` : `${t.ico} ${t.name}: посажено семечко, расти корни!`);
+  if (!sprouted()) openTab("grow");
+  checkAch(); save(); renderList(); hud();
+}
+const SOIL_ACTS = [
+  {id:"dig", ico:"⛏️", name:"Вскопать грядку", cd:60, desc:() => `Сразу +${fmt(earthTap()*20 + earthSec()*60)} 🟤`,
+   run:() => { const n = earthTap()*20 + earthSec()*60; S.earth += n; return `⛏️ Выкопано +${fmt(n)} земли`; }},
+  {id:"moist", ico:"🚿", name:"Увлажнить почву", cd:240, desc:() => "Земли вдвое больше на 60 сек",
+   run:() => { S.wateredDay = gameDay(); S.boostEarth = now() + 60e3; return "🚿 Почва влажная: земля ×2"; }},
+  {id:"feed", ico:"🧪", name:"Подкормить корни", cd:300, price:() => 30 + lv("roots")*15, desc:() => "Листвы вдвое больше на 60 сек",
+   run:() => { S.boostLeaf = now() + 60e3; return "🧪 Корни сыты: листва ×2"; }},
+  {id:"treasure", ico:"🗝️", name:"Искать клад", cd:900, desc:() => "Земля, листва, а иногда алмаз",
+   run:() => { const r = Math.random();
+     if (r < 0.08) { S.gems++; return "💎 В земле нашёлся алмаз!"; }
+     if (r < 0.55 || !sprouted()) { const n = earthTap()*40 + earthSec()*120; S.earth += n; return `🏺 Клад: +${fmt(n)} земли`; }
+     const n = leafTap()*40 + leafSec()*90; S.leaves += n; S.total += n; return `🏺 Клад: +${fmt(n)} листьев`; }}
+];
+const cdLeft = a => Math.max(0, Math.ceil(((S.cd[a.id] || 0) - now()) / 1000));
+const clock = s => `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;
+function doAct(id){
+  const a = SOIL_ACTS.find(x => x.id === id), price = a.price ? a.price() : 0;
+  if (cdLeft(a) || S.earth < price) return;
+  S.earth -= price; S.cd[a.id] = now() + a.cd*1000; S.acts++; gainXp(12);
+  toast(a.run()); haptic("ok"); sound("soil"); checkAch(); save(); renderList(); hud();
+}
+function claim(id){
+  if (!S.ach.includes(id) || S.claimed.includes(id)) return;
+  S.claimed.push(id); S.gems += REWARD[id]; toast(`💎 +${REWARD[id]} за достижение`); haptic("ok"); sound("buy"); save(); renderList(); hud();
+}
+function checkAch(){
+  for (const [id, ico, name, , prog] of ACH) {
+    const [a, b] = prog();
+    if (a >= b && !S.ach.includes(id)) { S.ach.push(id); toast(`${ico} Достижение: ${name}. Награда ждёт в профиле`); haptic("ok"); dirty = true; }
+  }
+}
+function dailyGift(){
+  const d = new Date(now()), today = `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+  if (S.lastVisit === today) return;
+  const y = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1);
+  S.streak = S.lastVisit === `${y.getFullYear()}-${y.getMonth()+1}-${y.getDate()}` ? S.streak + 1 : 1;
+  const gift = S.streak % 7 === 0 ? 3 : 1;
+  S.lastVisit = today; S.gems += gift; S.days++;
+  toast(`💎 +${gift} за посещение. Дней подряд: ${S.streak}`);
+  checkAch(); save(); renderList(); hud();
+}
+
+function collectOffline(){
+  const away = Math.min(offlineHours() * 3600, (now() - S.t) / 1000);
+  if (!S.t || !(away > 60)) return;
+  const leaves = leafSec()*away, earth = earthSec()*away;
+  S.leaves += leaves; S.total += leaves; S.earth += earth;
+  if (leaves >= 1) toast(`🌙 Пока тебя не было: +${fmt(leaves)} 🍃${earth >= 1 ? ` и +${fmt(earth)} 🟤` : ""}`);
+  save();
+}
+function harvest(){
+  const n = fruitCount(), key = "f_" + S.tree;
+  basket = 2.6; // плоды падают в корзину
+  fruitSpots(W*0.5).forEach(([fx,fy],i) => { const dur = 0.7+i*0.08, tx = W*0.5 + treeH()*0.2; parts.push({x:fx, y:fy, vx:(tx-fx)/dur, vy:(G-14-fy)/dur - 250*dur, g:500, life:dur, fruit:FRUIT_SPRITE[S.tree], rot:0}); });
+  S.pantry[key] = have(key) + n; S.harvests++; S.fruitAt = now() + FRUIT_MS;
+  toast(`${FRUITS[S.tree][0]} ${FRUITS[S.tree][1]}: +${n} в кладовую`); haptic("ok"); sound("buy");
+  checkAch(); save(); renderList();
+}
+
+let pest = null, pestIn = 40;
+const parts = [];
+let basket = 0, bannerTimer = 0;
+const stageIndex = () => sprouted() ? STAGES.filter(x => growth() >= x[0]).length - 1 : -1;
+function burst(x,y,n,colors,power=1){
+  for (let i = 0; i < n; i++) parts.push({x, y, vx:(Math.random()-0.5)*160*power, vy:-(30+Math.random()*120)*power, g:190, life:1+Math.random()*0.8, col:colors[i%colors.length], rot:Math.random()*6});
+  if (parts.length > 160) parts.splice(0, parts.length-160);
+}
+function celebrate(text){
+  const el = $("banner"); el.firstElementChild.textContent = text; el.classList.add("show");
+  clearTimeout(bannerTimer); bannerTimer = setTimeout(() => el.classList.remove("show"), 2800);
+  for (let i = 0; i < 4; i++) burst(W*(0.2+i*0.2), G*0.5, 22, ["#f2b541","#e8557a","#4ea8d8","#8fd16a","#fff"], 1.4);
+  sound("buy"); haptic("ok");
+}
+function pestTick(dt){
+  if (!sprouted() || document.hidden) return;
+  if (!pest) {
+    if ((pestIn -= dt) <= 0) { pest = {age:0, side: Math.random() < 0.5 ? -1 : 1}; toast("🐛 Гусеница! Тапни по ней"); }
+    return;
+  }
+  pest.age += dt;
+  if (lv("birds") && pest.age > 4 && !pest.checked) { // птицы защищают
+    pest.checked = true;
+    if (Math.random() < Math.min(0.9, lv("birds")*0.1)) { toast("🐦 Птицы поймали гусеницу"); return endPest(); }
+  }
+  if (pest.age > 20) {
+    const loss = Math.min(S.leaves * 0.05, leafSec()*30 + leafTap()*20);
+    S.leaves -= loss; dirty = true; toast(`🐛 Гусеница съела ${fmt(loss)} 🍃`); endPest();
+  }
+}
+function endPest(){ pest = null; pestIn = 90 + Math.random()*120; }
+
+let audio = null;
+function sound(kind){
+  if (!S.sound) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === "suspended") audio.resume();
+    const t = audio.currentTime, gain = audio.createGain(); gain.connect(audio.destination);
+    let src, len = 0.12;
+    if (kind === "leaf") { // шелест
+      const buf = audio.createBuffer(1, audio.sampleRate*len, audio.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random()*2-1) * Math.sin(Math.PI*i/d.length);
+      src = audio.createBufferSource(); src.buffer = buf;
+      const f = audio.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 2500; src.connect(f); f.connect(gain);
+      gain.gain.value = 0.12;
+    } else {
+      src = audio.createOscillator(); src.connect(gain);
+      const [from, to] = {soil:[160,70], drop:[1200,500], buy:[520,1040]}[kind];
+      len = kind === "buy" ? 0.25 : 0.1;
+      src.frequency.setValueAtTime(from, t); src.frequency.exponentialRampToValueAtTime(to, t+len);
+      gain.gain.setValueAtTime(kind === "drop" ? 0.04 : 0.15, t); gain.gain.exponentialRampToValueAtTime(0.001, t+len);
+    }
+    src.start(t); src.stop(t+len);
+  } catch(e) {}
+}
+
+/* ---------- Значки ---------- */
+const path = (d,f,s="none",w=0) => `<path d="${d}" fill="${f}" stroke="${s}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const dot = (x,y,r,f) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+const crown = (a,b) => path("M14 30h4V19h-4z","#a9744a") + dot(10,15,7,a) + dot(22,15,7,a) + dot(16,10,8,b) + dot(16,17,6,b);
+const ICONS = {
+  earth: path("M3 25q3-13 13-14 11 0 13 14z","#a66b43") + dot(12,20,2,"#6f432a") + dot(20,18,1.6,"#c98e62") + dot(21,22,2,"#6f432a") + path("M2 26h28","none","#6f432a",3),
+  leaf: path("M5 27C3 12 13 4 28 4c0 15-8 25-23 23z","#7cc653") + path("M6 26 21 11M13 19v-6M13 19h6","none","#2f6b2a",2),
+  gem: path("M8 6h16l6 8-14 14L2 14z","#4fc3ee") + path("M2 14h28M8 6l3 8 5 14 5-14 3-8","none","#e6faff",1.5),
+  roots: path("M13 3h6v10h-6z","#b9825a") + path("M16 11v17M16 13C9 16 8 21 3 23M16 13c7 3 8 8 13 10M15 18l-6 11M17 18l6 11","none","#e8c496",2.4),
+  water: path("M16 3C11 12 7 16 7 21a9 9 0 0 0 18 0c0-5-4-9-9-18z","#55b7f0") + path("M11 21q0 4 4 5","none","#fff",2),
+  fert: path("M9 10h14c6 8 6 19 0 19H9c-6 0-6-11 0-19z","#d9b273") + path("M11 4l3 6h4l3-6z","#b18a4d") + path("M16 25v-9M16 19q-6 0-6-5 6 0 6 5M16 19q6 0 6-5-6 0-6 5","#5c9a3c","#5c9a3c",1.6),
+  worms: path("M4 24c4 6 9 0 8-6s5-12 10-7 7 1 7-3","none","#ee9a98",6) + dot(27,7,1.3,"#4a2a2a"),
+  sun: dot(16,16,7,"#ffd23f") + path("M16 2v4M16 26v4M2 16h4M26 16h4M6 6l3 3M23 23l3 3M26 6l-3 3M9 23l-3 3","none","#ffc21f",2.6),
+  bees: `<ellipse cx="11" cy="10" rx="6" ry="5" fill="#dff3ff"/><ellipse cx="21" cy="9" rx="6" ry="5" fill="#dff3ff"/><ellipse cx="16" cy="20" rx="11" ry="8" fill="#f5c22b"/>` + path("M12 13v14M19 12.5v15","none","#3b2a14",3) + dot(24,18,1.4,"#3b2a14"),
+  birds: path("M3 20q4-12 15-12 8 0 8 8c0 8-7 12-14 11z","#4ea8d8") + path("M26 13l5 3-5 3z","#f2a43a") + path("M9 18q7 0 10 6","none","#cdeeff",2.4) + dot(21,13,1.7,"#10252f"),
+  sprout: path("M16 29V15","none","#7cc653",3) + path("M16 17C6 18 4 12 4 7c8 0 12 3 12 10zM16 15c0-7 5-10 12-10 0 7-5 11-12 10z","#8fd16a"),
+  oak: crown("#4e9440","#6cb44f"),
+  eco: dot(16,16,13,"#4fa9dd") + path("M7 9q6-5 10-2t-2 7-8 3zM18 17q7-3 10 0-2 9-9 11-3-6-1-11z","#7cc653"),
+  person: dot(16,11,7,"#e8c496") + path("M4 30q1-12 12-12t12 12z","#6cb44f")
+};
+const ic = id => `<svg class="i" viewBox="0 0 32 32" aria-hidden="true">${ICONS[id]}</svg>`;
+const withIcons = s => s.replace(/🍃|🟤|💎/g, m => ic(m === "🍃" ? "leaf" : m === "🟤" ? "earth" : "gem"));
+const treeIcon = t => `<svg class="i" viewBox="0 0 32 32" aria-hidden="true">${t.id === "spruce"
+  ? path("M14 30h4v-7h-4z","#a9744a") + path("M16 2l8 10h-4l7 8h-5l6 5H4l6-5H5l7-8H8z",t.leaves[2])
+  : t.id === "pine" ? path("M14 30h4V9h-4z",t.trunk) + `<ellipse cx="16" cy="7" rx="9" ry="4" fill="${t.leaves[1]}"/><ellipse cx="10" cy="14" rx="8" ry="3.5" fill="${t.leaves[0]}"/><ellipse cx="22" cy="19" rx="8" ry="3.5" fill="${t.leaves[0]}"/>`
+  : t.id === "palm" ? path("M13 30q0-10 4-18l3 1q-3 8-2 17z",t.trunk) + path("M18 12Q8 4 3 14q7-5 15-2zM18 12Q28 3 30 15q-4-6-12-3zM18 12Q14 1 6 4q8 1 12 8zM18 12q5-11 11-8-7 1-11 8z",t.leaves[1],t.leaves[1],1.5)
+  : t.id === "willow" ? crown(t.leaves[0], t.leaves[1]) + path("M5 14v13M9 18v11M23 18v11M27 14v13","none",t.leaves[2],2)
+  : t.id === "baobab" ? path("M9 30q3-9 1-17h12q-2 8 1 17z",t.trunk) + dot(8,10,5,t.leaves[0]) + dot(16,7,6,t.leaves[1]) + dot(24,10,5,t.leaves[0])
+  : t.id === "apple" || t.id === "rowan" ? crown(t.leaves[0], t.leaves[1]) + dot(10,13,2.6,"#e2342f") + dot(21,17,2.6,"#e2342f") + dot(19,8,2.6,"#e2342f")
+  : crown(t.leaves[0], t.leaves[1]) + (t.id === "birch" ? path("M14 22h4v8h-4z","#f3efe4") + path("M14 25h2M16 28h2","none","#333",1.5) : "")}</svg>`;
+document.querySelectorAll("[data-ic]").forEach(e => e.outerHTML = ic(e.dataset.ic));
+
+/* ---------- Интерфейс ---------- */
+const $ = id => document.getElementById(id);
+let lastHint = "";
+function hud(){
+  $("rEarth").textContent = fmt(S.earth); $("rLeaves").textContent = fmt(S.leaves); $("rGems").textContent = fmt(S.gems);
+  let h;
+  if (!sprouted()) h = lv("roots") === 0 && S.earth < 8 ? "Тапай по земле, чтобы семя проснулось" : `Расти корни: ${lv("roots")} из ${SPROUT}`;
+  else { const stage = [...STAGES].reverse().find(s => growth() >= s[0])[1];
+    h = `${stage} · тап +${fmt(leafTap())} 🍃` + (leafSec() ? ` · авто ${fmt(leafSec()*10)} за 10 с` : ""); }
+  const ph = phase();
+  $("date").textContent = `${ph === "night" ? "🌙" : ph === "day" ? "☀️" : "🌅"} ${dateText()} · ${SEASONS[season()].name.toLowerCase()}${holiday() ? " · " + HOLIDAYS[holiday()].ico : ""}${weatherNow() === "clear" ? "" : ` · ${WEATHER[weatherNow()].ico} ${WEATHER[weatherNow()].name}`}`;
+  if (thirsty()) h = "🥵 Засуха! Увлажни почву во вкладке «Земля»";
+  const marks = {quests:quests().some(questReady), guest:!!S.visit, beds:S.beds.some(b => b && !bedLeft(b)), dig:shovels() >= SHOVEL_MAX};
+  for (const [id,v] of Object.entries(marks)) document.querySelector(`[data-sheet="${id}"]`).classList.toggle("dot", v);
+  $("menuBtn").classList.toggle("dot", marks.quests || marks.guest || marks.beds);
+  if (boosted("boostLeaf")) h += " · листва ×2";
+  if (boosted("boostEarth")) h += " · земля ×2";
+  document.querySelector('[data-tab="profile"]').classList.toggle("dot", S.ach.some(a => !S.claimed.includes(a)));
+  if (h !== lastHint) $("hintText").innerHTML = withIcons(lastHint = h);
+  document.querySelectorAll("[data-price]").forEach(b => b.disabled = S[b.dataset.cur] < +b.dataset.price);
+}
+function item(ico, title, sub, right, extra = "", cls = ""){
+  return `<div class="item ${cls}"><div class="ico">${ico}</div><div class="txt"><b>${title}</b><small>${sub}</small>${extra}</div>${right}</div>`;
+}
+const bar = k => `<div class="bar"><i style="width:${Math.min(100, k*100)}%"></i></div>`;
+function upgradeCard(u){
+  const l = lv(u.id);
+  if (u.minGrowth && growth() < u.minGrowth && !l) return item("🔒", u.name, `Нужно ${u.minGrowth} уровней роста`, "", "", "locked");
+  const next = l && tierOf(l) < 5 ? `Новый вид на ${(tierOf(l)+1)*10} ур.` : "";
+  return item(ICONS[u.id] ? ic(u.id) : u.ico, `${u.name} · ${l} ур.`, u.desc(l) + (l ? `<br>${u.tiers[tierOf(l)]}. ${next}` : ""),
+    `<button data-buy="${u.id}" data-cur="${u.cur}" data-price="${cost(u)}">${fmt(cost(u))} ${u.cur === "earth" ? "🟤" : "🍃"}</button>`,
+    l && tierOf(l) < 5 ? bar((l % 10) / 10) : "");
+}
+let lastList = "";
+function renderList(){
+  const list = $("list"), top = list.scrollTop;
+  let html = "";
+  if (tab === "grow") {
+    for (const u of UPGRADES) if ((u.id === "roots" || !u.soil) && (!u.need || sprouted())) html += upgradeCard(u);
+    if (!sprouted()) html += item("🔒", "Остальные улучшения", "Откроются, когда появится росток", "", "", "locked");
+  } else if (tab === "soil") {
+    html += item("🌱", `Мастерство земли: ${soilLevel()} ур. · ${soilRank()}`, `${fmt(S.soilXp)} из ${fmt(soilNext())} опыта. Каждый уровень даёт +3% земли и открывает новые растения`, "", bar((S.soilXp - 25*soilLevel()**2) / (soilNext() - 25*soilLevel()**2)));
+    html += `<div class="grid3">${tile("beds","🥕","Грядки")}${tile("dig","⛏️","Раскопки")}${tile("pantry","🧺","Кладовая")}</div>`;
+    html += item("🌳", "Корни этого дерева", ROOTS[S.tree].name, "");
+    html += `<h3>Действия</h3>`;
+    for (const a of SOIL_ACTS) {
+      const left = cdLeft(a), price = a.price ? a.price() : 0;
+      html += item(a.ico, a.name, a.desc(), left ? `<button disabled>${clock(left)}</button>`
+        : `<button data-act="${a.id}" data-cur="earth" data-price="${price}">${price ? fmt(price) + " 🟤" : "Сделать"}</button>`);
+    }
+    html += `<h3>Прокачка земли</h3>`;
+    for (const u of UPGRADES) if ((u.soil || u.id === "worms") && (!u.need || sprouted())) html += upgradeCard(u);
+    if (!sprouted()) html += upgradeCard(UPGRADES[0]);
+  } else if (tab === "trees") {
+    for (const t of TREES) {
+      const own = S.owned.includes(t.id), on = S.tree === t.id;
+      html += item(treeIcon(t), t.name, own ? "Прогресс сохранён" : "Начнётся с семечка, прежнее дерево сохранится",
+        on ? `<button disabled>Растёт</button>` : own ? `<button data-tree="${t.id}">Перейти</button>`
+           : `<button data-tree="${t.id}" data-cur="gems" data-price="${t.cost}">${t.cost} 💎</button>`);
+    }
+    html += `<small>💎 1 алмаз даётся за посещение раз в день. У каждого дерева своя прокачка, листва и земля. Алмазы и достижения общие.</small>`;
+  } else if (tab === "eco") {
+    const se = SEASONS[season()], h = harmony(), left = Math.max(0, S.fruitAt - now());
+    const [fi, fn] = FRUITS[S.tree];
+    html += item(se.ico, `Сейчас ${se.name.toLowerCase()}`, `${dateText()}. Бонус сезона: ${se.bonus}. Праздники: Новый год с 25 декабря, Масленица 8 марта, Пасха 28 апреля, Хэллоуин 25 октября`, "");
+    const wx = WEATHER[weatherNow()];
+    html += item(wx.ico || "🌤️", `Погода: ${wx.name}`, `${wx.note || "Без особых эффектов"}. Завтра: ${WEATHER[weatherOn(gameDay()+1)].name}`, "");
+    html += item(spriteImg(FRUIT_SPRITE[S.tree]), fn, growth() < 40 ? "Появятся на молодом деревце (40 уровней роста)" : left ? `Созреют через ${Math.floor(Math.ceil(left/60e3)/60)} ч ${Math.ceil(left/60e3)%60} мин` : "Созрели! Тапни по плодам на дереве", "");
+    html += item("⚖️", `Гармония: ${h} ур. (+${h*2}% листвы)`, "Равна самому слабому из: полив, удобрение, черви, солнце, пчёлы, птицы", "");
+    html += `<h3>Как всё связано</h3>`;
+    html += item("🪱", "Черви → земля → корни", "Рыхлят почву и дают землю", "");
+    html += item("🐝", "Пчёлы → плоды", `Плодов за урожай: ${fruitCount()}`, "");
+    html += item("🐦", "Птицы → гусеницы", `Ловят гусеницу с шансом ${Math.min(90, lv("birds")*10)}%`, "");
+    html += `<h3>Жители сада</h3>`;
+    for (const [need, ico, name] of GUESTS)
+      html += item(h >= need ? spriteImg(ico) : "❔", h >= need ? name : "Кто-то ещё", h >= need ? "Живёт в твоём саду" : `Придёт при гармонии ${need}`, "", "", h >= need ? "" : "locked");
+  } else {
+    const name = user ? [user.first_name, user.last_name].filter(Boolean).join(" ") : "Садовник";
+    const safe = name.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+    const tr = TREES.find(t => t.id === S.tree), g = growth();
+    const i = STAGES.filter(x => g >= x[0]).length - 1, next = STAGES[i+1];
+    html += item(treeIcon(tr), `${tr.name}. Садовник: ${safe === "Садовник" ? "ты" : safe}`, sprouted() ? `${STAGES[i][1]}${next ? `. До стадии «${next[1]}»: ${next[0]-g} ур.` : ""}` : "Семя в земле", "",
+      next ? bar((g - STAGES[i][0]) / (next[0] - STAGES[i][0])) : bar(1));
+    html += `<div class="stats"><div><b>${sprouted() ? (0.1 + g*0.06).toFixed(1) : "0"} м</b>высота</div><div><b>${Math.round(g*0.4)} см</b>ствол</div><div><b>${(lv("roots")*0.2).toFixed(1)} м</b>корни</div>
+      <div><b>${gameDay() - S.planted}</b>дней дереву</div><div><b>${g}</b>уровень роста</div><div><b>${harmony()}</b>гармония</div></div>`;
+    html += `<small>Посажено ${dateText(S.planted)}</small>`;
+    const mine = UPGRADES.filter(u => lv(u.id));
+    html += `<h3>Что есть у дерева: ${mine.length} из ${UPGRADES.length}</h3><div class="grid">${mine.map(u => `<div><b>${u.ico} ${u.tiers[tierOf(lv(u.id))]}</b>${u.name}, ${lv(u.id)} ур.</div>`).join("")}</div>`;
+    html += `<h3>Мои деревья</h3>`;
+    for (const id of S.owned) { const t = TREES.find(x => x.id === id), l = id === S.tree ? S.lv : (S.garden[id] || {}).lv || {};
+      html += item(treeIcon(t), t.name, `Всего уровней: ${Object.values(l).reduce((a,b) => a+b, 0)}`, id === S.tree ? "" : `<button data-tree="${id}">Перейти</button>`); }
+    html += `<h3>Садовник</h3><div class="stats"><div><b>${fmt(S.taps)}</b>тапов</div><div><b>${fmt(S.total)}</b>листьев всего</div><div><b>${S.days}</b>дней заходил</div></div>`;
+    html += `<h3>Достижения: ${S.ach.length} из ${ACH.length}</h3>`;
+    const rank = a => !S.ach.includes(a[0]) ? 1 : S.claimed.includes(a[0]) ? 2 : 0;
+    for (const [id, ico, title, desc, prog] of [...ACH].sort((a,b) => rank(a) - rank(b) || REWARD[a[0]] - REWARD[b[0]])) {
+      const got = S.ach.includes(id), [a, b] = prog(), r = REWARD[id];
+      html += item(got ? ico : "🔒", title, `${desc} · ${LEVEL_NAME(r)}${got ? "" : ` · ${fmt(Math.min(a,b))}/${fmt(b)}`}`,
+        !got ? `<small>${r} 💎</small>` : S.claimed.includes(id) ? `<small>✅</small>` : `<button data-claim="${id}">+${r} 💎</button>`,
+        got ? "" : bar(a/b), got ? "" : "locked");
+    }
+    html += `<h3>Настройки</h3>` + item("❓", "Как играть", "Короткая подсказка", `<button data-help="1">Открыть</button>`) + item("🎵", "Музыка", S.music ? "Играет" : "Выключена", `<button data-music="1">${S.music ? "Выкл" : "Вкл"}</button>`) + item(S.sound ? "🔊" : "🔇", "Звуки", S.sound ? "Включены" : "Выключены", `<button data-sound="1">${S.sound ? "Выкл" : "Вкл"}</button>`);
+    html += `<button class="ghost" data-reset="1">${resetArmed ? "Нажми ещё раз: весь прогресс удалится" : "Начать игру заново"}</button>`;
+  }
+  const out = withIcons(html);
+  if (out !== lastList) { list.innerHTML = lastList = out; list.scrollTop = top; }
+  hud();
+}
+$("list").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b || b.disabled) return;
+  if (b.dataset.buy) buy(b.dataset.buy);
+  if (b.dataset.tree) pickTree(b.dataset.tree);
+  if (b.dataset.help) openSheet("help");
+  if (b.dataset.go) openSheet(b.dataset.go);
+  if (b.dataset.act) doAct(b.dataset.act);
+  if (b.dataset.claim) claim(b.dataset.claim);
+  if (b.dataset.reset) { closeSheet();
+    if (!resetArmed) { resetArmed = true; setTimeout(() => { resetArmed = false; renderList(); }, 4000); }
+    else { resetArmed = false; S = fresh(); pest = null; gameDay(); dailyGift(); save(); openTab("grow"); hud(); }
+    renderList();
+  }
+  if (b.dataset.music) { S.music = !S.music; save(); renderList(); }
+  if (b.dataset.sound) { S.sound = !S.sound; save(); renderList(); }
+});
+let resetArmed = false;
+function openTab(name){
+  tab = name;
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x.dataset.tab === name));
+  $("list").scrollTop = 0; renderList();
+}
+document.querySelector("nav").addEventListener("click", e => { const b = e.target.closest("button"); if (b) openTab(b.dataset.tab); });
+
+/* ---------- Окна поверх игры ---------- */
+const HELP = [
+  ["🟤","Всё начинается с земли","Тапай по почве, копи землю и расти корни. На 5 уровне корней появится росток."],
+  ["🍃","Листва — главная валюта","Тапай по дереву. За листву покупай улучшения: автополив, удобрение, пчёл и не только."],
+  ["☰","Меню слева","Там гости, кладовая, грядки, раскопки, лавка и другие разделы."],
+  ["🌍","Сад живёт","День длится 3 минуты, сменяются сезоны и погода. Гусеницу прогоняй тапом, спелые плоды собирай."],
+  ["💎","Алмазы","Их дают за ежедневный заход, задания и достижения. Трать на новые деревья и украшения."]
+];
+let sheet = "", helpStep = 0, photo = "";
+const SHEETS = {
+  quests:["Задания на сегодня", () => quests().map((q,i) => { const t = QUESTS[q.id];
+      return item(t.ico, t.text, q.done ? "Выполнено ✅" : `${questProgress(q)}/${t.need}`,
+        q.done ? "" : `<button data-quest="${i}" ${questReady(q) ? "" : "disabled"}>+${t.gems} 💎</button>`, q.done ? "" : bar(questProgress(q)/t.need)); }).join("")
+    + `<small>Новые задания появятся завтра.</small>`],
+  shop:["Лавка украшений", () => `<p><small>У тебя ${S.gems} 💎. Украшения остаются при смене дерева.</small></p>` + DECOR.map(([id,ico,name,price]) =>
+      item(ico, name, id in S.decor ? (S.decor[id] ? "Стоит в саду" : "Убрано в сарай") : "Украшение для сада",
+        id in S.decor ? `<button data-decor="${id}">${S.decor[id] ? "Убрать" : "Поставить"}</button>` : `<button data-decor="${id}" ${S.gems < price ? "disabled" : ""}>${price} 💎</button>`)).join("")],
+  garden:["Мой сад", () => `<div class="trees">${S.owned.map(id => `<figure><canvas data-mini="${id}"></canvas><b>${TREES.find(t => t.id === id).name}</b></figure>`).join("")}</div>
+    <p><small>Выращено деревьев: ${S.owned.length} из ${TREES.length}. Новые открываются во вкладке «Деревья».</small></p>`],
+  share:["Фото сада", () => `<img src="${photo}" alt="Мой сад"><p><small>Чтобы сохранить картинку, зажми её пальцем.</small></p>
+    <button class="wide" data-send="photo">Отправить картинку</button><button class="wide" data-send="link">Позвать друга по ссылке</button>`],
+  help:["Как играть", () => { const [ico,title,text] = HELP[helpStep];
+    return item(ico, title, text, "") + `<button class="wide" data-next="1">${helpStep < HELP.length-1 ? "Дальше" : "Начать растить"}</button>`; }]
+};
+let lastSheet = "";
+function drawSheet(){
+  const [title, body] = SHEETS[sheet], html = withIcons(body());
+  $("sheetTitle").textContent = title;
+  if (html === lastSheet) return;
+  $("sheetBody").innerHTML = lastSheet = html;
+  if (sheet === "garden") document.querySelectorAll("[data-mini]").forEach(miniTree);
+}
+function openSheet(name){
+  if (name === "share") photo = snapshot();
+  sheet = name; helpStep = 0; lastSheet = ""; seedBed = -1; $("sheet").classList.add("open"); drawSheet();
+}
+function closeSheet(){
+  if (sheet === "help") { S.tutorial = true; save(); }
+  sheet = ""; $("sheet").classList.remove("open");
+}
+function miniTree(el){ // рисуем сохранённое дерево тем же кодом, что и основное
+  const id = el.dataset.mini, keep = [c, W, H, G, S.tree, S.lv], keepH = shownH; shownH = 0;
+  el.width = 340; el.height = 360; c = el.getContext("2d"); c.scale(0.87, 0.87);
+  W = 390; H = 414; G = 370; S.lv = id === keep[4] ? keep[5] : (S.garden[id] || {}).lv || {}; S.tree = id;
+  c.fillStyle = "#bfe3f2"; c.fillRect(0,0,W,G); c.fillStyle = "#6fae40"; c.fillRect(0,G,W,H-G);
+  tree(W/2);
+  [c, W, H, G, S.tree, S.lv] = keep; shownH = keepH;
+}
+function snapshot(){
+  const out = document.createElement("canvas"), o = out.getContext("2d"), h = Math.round(cv.width*0.13);
+  out.width = cv.width; out.height = cv.height + h;
+  o.drawImage(cv, 0, 0);
+  o.fillStyle = "#17291f"; o.fillRect(0, cv.height, out.width, h);
+  o.fillStyle = "#f1f5e6"; o.textAlign = "center"; o.textBaseline = "middle"; o.font = `700 ${Math.round(h*0.34)}px system-ui`;
+  o.fillText(`${TREES.find(t => t.id === S.tree).name}: ${sprouted() ? (0.1 + growth()*0.06).toFixed(1) + " м" : "семечко"} · ${dateText()}`, out.width/2, cv.height + h/2);
+  return out.toDataURL("image/png");
+}
+async function send(kind){
+  const url = BOT_LINK || location.href.split("#")[0].split("?")[0], text = `Я выращиваю дерево: уровень роста ${growth()}. Вырасти своё!`;
+  if (kind === "link") {
+    const link = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
+    if (tgAt("6.1")) tg.openTelegramLink(link); else window.open(link, "_blank");
+    return;
+  }
+  try {
+    const file = new File([await (await fetch(photo)).blob()], "tree.png", {type:"image/png"});
+    if (navigator.canShare && navigator.canShare({files:[file]})) await navigator.share({files:[file], text});
+    else toast("Зажми картинку, чтобы сохранить, и отправь другу");
+  } catch(e) { if (e.name !== "AbortError") toast("Зажми картинку, чтобы сохранить, и отправь другу"); }
+}
+function showMenu(open){ $("menu").classList.toggle("open", open); $("menuBtn").setAttribute("aria-expanded", open); }
+$("menuBtn").addEventListener("click", () => showMenu(!$("menu").classList.contains("open")));
+$("menu").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  showMenu(false);
+  if (b.dataset.full) { $("fullText").textContent = $("app").classList.toggle("full") ? "Вкладки" : "Весь сад"; return; }
+  openSheet(b.dataset.sheet);
+});
+$("sheetClose").addEventListener("click", closeSheet);
+$("sheet").addEventListener("click", e => {
+  if (e.target === $("sheet")) return closeSheet();
+  const b = e.target.closest("button"); if (!b || b.disabled) return;
+  const d = b.dataset;
+  if (d.quest) { const q = quests()[+d.quest]; if (questReady(q)) { q.done = true; S.gems += QUESTS[q.id].gems; toast(`💎 +${QUESTS[q.id].gems} за задание`); haptic("ok"); sound("buy"); save(); hud(); drawSheet(); } }
+  if (d.decor) { buyDecor(d.decor); drawSheet(); }
+  if (d.send) return send(d.send);
+  if (d.sell || d.cook || d.seed || d.bed !== undefined || d.tile !== undefined || d.deeper || d.visit || d.place) return sectionClick(d);
+  if (d.next) { if (helpStep < HELP.length-1) { helpStep++; drawSheet(); } else closeSheet(); }
+});
+
+/* ---------- Мастерство земли ---------- */
+const soilLevel = () => Math.floor(Math.sqrt(S.soilXp / 25));
+const soilNext = () => 25 * Math.pow(soilLevel()+1, 2);
+const SOIL_RANKS = [[0,"Новичок"],[3,"Огородник"],[7,"Садовод"],[12,"Агроном"],[18,"Знаток почв"],[26,"Хранитель земли"],[36,"Дух леса"]];
+const soilRank = () => [...SOIL_RANKS].reverse().find(r => soilLevel() >= r[0])[1];
+function gainXp(n){
+  const before = soilLevel(); S.soilXp += n;
+  if (soilLevel() > before) { toast(`🌱 Мастерство земли: ${soilLevel()} ур. (${soilRank()})`); sound("buy"); }
+}
+
+/* ---------- Кладовая ---------- */
+const ITEMS = {
+  carrot:["🥕","Морковь",15], strawberry:["🍓","Клубника",45], potato:["🥔","Картофель",100], pumpkin:["🎃","Тыква",750], mushroom:["🍄","Грибы",1500], moon:["🌺","Лунный цветок",15000], jam:["🍯","Варенье",0]
+};
+for (const [tree,[ico,name]] of Object.entries(FRUITS)) ITEMS["f_"+tree] = [ico,name,0];
+const have = id => S.pantry[id] || 0;
+const fruitTotal = () => Object.keys(S.pantry).filter(k => k.startsWith("f_")).reduce((a,k) => a + S.pantry[k], 0);
+const fruitValue = () => leafTap()*5 + leafSec()*20;
+const fruitCount = () => Math.round((6 + lv("bees")/5 + lv("bench")/10) * (season() === 3 ? 2 : 1));
+function sellValue(id){ // что дают за одну штуку
+  if (id === "jam") return ["leaf", fruitValue()*5];
+  if (id.startsWith("f_")) return ["leaf", fruitValue()];
+  return ["earth", ITEMS[id][2]];
+}
+function sell(id){
+  const n = have(id); if (!n) return;
+  const [cur, v] = sellValue(id), total = n*v;
+  if (cur === "leaf") { S.leaves += total; S.total += total; } else S.earth += total;
+  delete S.pantry[id]; toast(`Продано: +${fmt(total)} ${cur === "leaf" ? "🍃" : "🟤"}`); sound("buy"); save(); hud();
+}
+function cook(id){
+  if (have(id) < 3 || !id.startsWith("f_")) return; // только из плодов дерева, они растут редко
+  S.pantry[id] -= 3; if (!S.pantry[id]) delete S.pantry[id];
+  S.pantry.jam = have("jam") + 1; S.jams++; toast("🍯 Сварено варенье"); sound("drop"); checkAch(); save(); hud();
+}
+
+/* ---------- Грядки ---------- */
+const CROPS = [ // id, цена семян в земле, минуты роста, урожай, нужный уровень мастерства
+  ["carrot",20,2,3,0], ["strawberry",90,5,4,2], ["potato",300,10,6,4], ["pumpkin",1200,30,3,7], ["mushroom",4000,60,5,11], ["moon",20000,180,2,16]
+];
+const bedPrice = () => Math.floor(120 * Math.pow(3.2, S.beds.length - 1));
+const growMs = c => c[2]*60e3 / (1 + lv("compost")*0.02);
+const bedLeft = b => Math.max(0, Math.ceil((b.end - now())/1000));
+function plant(i, id){
+  const crop = CROPS.find(c => c[0] === id);
+  if (S.beds[i] === undefined || S.beds[i] || S.earth < crop[1] || soilLevel() < crop[4]) return;
+  S.earth -= crop[1]; S.beds[i] = {c:id, end:Math.round(now() + growMs(crop))}; sound("soil"); save(); hud();
+}
+function reap(i){
+  const b = S.beds[i]; if (!b || bedLeft(b)) return;
+  const crop = CROPS.find(c => c[0] === b.c);
+  S.pantry[b.c] = have(b.c) + crop[3]; S.beds[i] = 0; S.crops += crop[3];
+  toast(`${ITEMS[b.c][0]} ${ITEMS[b.c][1]}: +${crop[3]} в кладовую`); gainXp(6 + CROPS.indexOf(crop)*5); sound("buy"); checkAch(); save(); hud();
+}
+function buyBed(){
+  if (S.beds.length >= 9 || S.earth < bedPrice()) return;
+  S.earth -= bedPrice(); S.beds.push(0); sound("buy"); save(); hud();
+}
+
+/* ---------- Раскопки ---------- */
+const ARTIFACTS = [["🪙","Старинная монета"],["🏺","Глиняный кувшин"],["🦴","Косточка"],["🗝️","Ржавый ключ"],["🐚","Древняя ракушка"],["🔔","Колокольчик"],
+  ["🧭","Компас"],["💍","Перстень"],["📜","Свиток садовника"],["🦕","Окаменелость"],["👑","Корона царя леса"],["🔮","Сердце земли"]];
+const SHOVEL_MAX = 10;
+const shovelMs = () => Math.max(20e3, 60e3 - lv("drain")*1500);
+function shovels(){ // лопатки восстанавливаются со временем
+  const gained = Math.floor((now() - S.shovelAt) / shovelMs());
+  if (gained > 0) { S.shovels = Math.min(SHOVEL_MAX, S.shovels + gained); S.shovelAt = S.shovels >= SHOVEL_MAX ? now() : S.shovelAt + gained*shovelMs(); }
+  return S.shovels;
+}
+function newLayer(){ S.dig = {depth:(S.dig ? S.dig.depth : 0) + 1, open:{}, stairs:Math.floor(Math.random()*20)}; }
+function digTile(i){
+  if (!S.dig) newLayer();
+  if (S.dig.open[i] !== undefined || shovels() < 1) return;
+  if (S.shovels >= SHOVEL_MAX) S.shovelAt = now();
+  S.shovels--; const d = S.dig.depth, r = Math.random(); let found = "·";
+  if (i === S.dig.stairs) { found = "🪜"; toast("🪜 Найден спуск глубже!"); }
+  else if (r < 0.03) { S.gems++; found = "💎"; toast("💎 Алмаз в породе!"); }
+  else if (r < 0.13) {
+    const k = Math.floor(Math.random() * Math.min(ARTIFACTS.length, 2 + d)); found = ARTIFACTS[k][0];
+    if (S.arts.includes(k)) { const n = earthTap()*40; S.earth += n; toast(`${found} Уже есть такая находка: +${fmt(n)} 🟤`); }
+    else { S.arts.push(k); toast(`${found} Новая находка: ${ARTIFACTS[k][1]}`); celebrate(`${found} ${ARTIFACTS[k][1]}`); }
+  } else if (r < 0.75) { S.earth += earthTap()*(8 + d*3) + d*10; found = "🟤"; }
+  S.dig.open[i] = found; gainXp(4 + d); sound("soil"); checkAch(); save(); hud();
+}
+function goDeeper(){ if (S.dig && S.dig.open[S.dig.stairs] !== undefined) { newLayer(); sound("buy"); checkAch(); save(); } }
+
+/* ---------- Гости с просьбами ---------- */
+const VISITORS = [["🐿️","Белка Стеша"],["🦔","Ёж Прохор"],["🐇","Заяц Тимка"],["🦊","Лиса Василиса"],["🦌","Олень Мирон"],["🦉","Сова Агата"]];
+const VISIT_WAIT = 6 * 60e3;
+function makeVisit(){
+  const pool = ["carrot","carrot","leaves"];
+  if (growth() >= 40) pool.push("f_"+S.tree, "f_"+S.tree);
+  if (soilLevel() >= 2) pool.push("strawberry");
+  if (soilLevel() >= 4) pool.push("potato");
+  if (soilLevel() >= 7) pool.push("pumpkin");
+  if (S.helped >= 3) pool.push("jam");
+  const item = sprouted() ? pool[Math.floor(Math.random()*pool.length)] : "carrot";
+  const n = item === "leaves" ? Math.ceil(leafTap()*40 + leafSec()*60) : item === "jam" ? 1 : item === "pumpkin" ? 2 : 3 + Math.floor(Math.random()*4);
+  const gem = S.helped % 3 === 2;
+  return {who:Math.floor(Math.random()*VISITORS.length), item, n, gem};
+}
+const canHelp = v => v.item === "leaves" ? S.leaves >= v.n : have(v.item) >= v.n;
+function visitTick(){
+  if (!S.visit && now() >= S.nextVisit && !document.hidden) { S.visit = makeVisit(); toast(`${VISITORS[S.visit.who][0]} В сад пришёл гость`); save(); }
+}
+function helpVisitor(){
+  const v = S.visit; if (!v || !canHelp(v)) return;
+  if (v.item === "leaves") S.leaves -= v.n; else { S.pantry[v.item] -= v.n; if (!S.pantry[v.item]) delete S.pantry[v.item]; }
+  let prize;
+  if (v.gem) { const g = v.item === "jam" ? 3 : 2; S.gems += g; prize = `+${g} 💎`; }
+  else if (v.item === "leaves") { const n = earthTap()*60 + 100; S.earth += n; prize = `+${fmt(n)} 🟤`; }
+  else { const n = leafTap()*60 + leafSec()*200 + 100; S.leaves += n; S.total += n; prize = `+${fmt(n)} 🍃`; }
+  S.helped++; S.visit = null; S.nextVisit = now() + VISIT_WAIT; gainXp(10);
+  toast(`${VISITORS[v.who][0]} Спасибо! ${prize}`); haptic("ok"); sound("buy"); checkAch(); save(); hud();
+}
+function refuseVisitor(){ S.visit = null; S.nextVisit = now() + VISIT_WAIT/2; save(); }
+
+/* ---------- Места ---------- */
+const PLACES = [["meadow","🌳","Лесная поляна",0],["mountains","🏔️","Горы",10],["sea","🌊","Берег моря",20],["desert","🏜️","Пустыня",30]];
+function pickPlace(id){
+  const p = PLACES.find(x => x[0] === id);
+  if (!S.places.includes(id)) { if (S.gems < p[3]) return; S.gems -= p[3]; S.places.push(id); sound("buy"); }
+  S.place = id; checkAch(); save(); hud();
+}
+
+/* ---------- Праздники по календарю игры ---------- */
+const HOLIDAYS = { // [месяц с нуля, день] начала и конца
+  ny:{ico:"🎄", name:"Новый год", hello:"🎄 Сад наряжен к Новому году!", from:[11,25], to:[0,20]},
+  maslenitsa:{ico:"🥞", name:"Масленица", hello:"🥞 Масленица в саду!", from:[2,8], to:[2,14]},
+  easter:{ico:"🥚", name:"Пасха", hello:"🥚 Светлой Пасхи!", from:[3,28], to:[4,5]},
+  halloween:{ico:"🎃", name:"Хэллоуин", hello:"🎃 Тыквы зажжены!", from:[9,25], to:[10,1]}
+};
+function holiday(){
+  const d = gameDate(), v = d.getUTCMonth()*100 + d.getUTCDate();
+  for (const [id,h] of Object.entries(HOLIDAYS)) { const a = h.from[0]*100+h.from[1], b = h.to[0]*100+h.to[1];
+    if (a <= b ? v >= a && v <= b : v >= a || v <= b) return id; }
+  return null;
+}
+
+/* ---------- Музыка и живые звуки ---------- */
+let audioOn = false, beat = 0, rainNode = null;
+function tone(freq, start, len, vol, type="sine", slide=0){
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, start); if (slide) o.frequency.exponentialRampToValueAtTime(slide, start+len);
+  g.gain.setValueAtTime(0.0001, start); g.gain.exponentialRampToValueAtTime(vol, start + Math.min(0.08, len/3)); g.gain.exponentialRampToValueAtTime(0.0001, start+len);
+  o.connect(g); g.connect(audio.destination); o.start(start); o.stop(start+len+0.05);
+}
+const CHORDS = [[196,247,294],[165,196,247],[131,165,196],[147,185,220]];
+const SCALE = [392,440,494,587,659,784];
+function rainSound(on){
+  if (on && !rainNode) {
+    const buf = audio.createBuffer(1, audio.sampleRate*2, audio.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random()*2-1;
+    const src = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
+    src.buffer = buf; src.loop = true; f.type = "lowpass"; f.frequency.value = 1800; g.gain.value = 0.035;
+    src.connect(f); f.connect(g); g.connect(audio.destination); src.start(); rainNode = src;
+  } else if (!on && rainNode) { rainNode.stop(); rainNode = null; }
+}
+function ambience(){ // вызывается дважды в секунду
+  if (!audioOn || !audio) return;
+  try {
+    if (document.hidden) return rainSound(false);
+    const t = audio.currentTime + 0.05, ph = phase(), winter = season() === 0;
+    rainSound(S.sound && weatherNow() === "rain");
+    if (S.music) {
+      if (beat % 16 === 0) CHORDS[(beat/16) % 4].forEach(f => tone(f, t, 7.5, 0.018, "triangle"));
+      if (beat % 2 === 0 && Math.random() < 0.6) tone(SCALE[Math.floor(Math.random()*SCALE.length)] * (ph === "night" ? 0.5 : 1), t, 1.6, 0.03);
+    }
+    if (S.sound) {
+      if (ph !== "night" && !winter && Math.random() < 0.08) { const f = 2200+Math.random()*1400; for (let i = 0; i < 3; i++) tone(f, t+i*0.14, 0.1, 0.025, "sine", f*1.35); }
+      if (ph === "night" && !winter && beat % 3 === 0) for (let i = 0; i < 4; i++) tone(4300, t+i*0.06, 0.04, 0.012);
+      if ((weatherNow() === "wind" || weatherNow() === "blizzard") && beat % 6 === 0) tone(220, t, 2.5, 0.015, "sine", 320);
+    }
+    beat++;
+  } catch(e) {}
+}
+function unlockAudio(){
+  if (audioOn) return;
+  try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); audioOn = true; } catch(e) {}
+}
+document.addEventListener("pointerdown", unlockAudio);
+
+/* ---------- Окна новых разделов ---------- */
+let seedBed = -1;
+const tile = (act, ico, label, off="") => `<button class="tile" data-go="${act}" ${off}><span>${ico}</span>${label}</button>`;
+SHEETS.pantry = ["Кладовая", () => {
+  const ids = Object.keys(S.pantry).filter(k => S.pantry[k] > 0);
+  if (!ids.length) return item("🧺", "Пока пусто", "Собирай плоды с дерева и урожай с грядок", "");
+  return ids.map(id => { const [cur,v] = sellValue(id), canCook = id.startsWith("f_");
+    return item(ITEMS[id][0], `${ITEMS[id][1]} · ${S.pantry[id]} шт.`, `За всё: ${fmt(v*S.pantry[id])} ${cur === "leaf" ? "🍃" : "🟤"}`,
+      `<div class="pair">${canCook ? `<button data-cook="${id}" ${S.pantry[id] < 3 ? "disabled" : ""}>Варить (3)</button>` : ""}<button data-sell="${id}">Продать</button></div>`); }).join("")
+    + `<p><small>Из плодов дерева варится варенье: оно стоит дороже, и его любят гости.</small></p>`;
+}];
+SHEETS.beds = ["Грядки", () => {
+  if (seedBed >= 0) return `<p><small>Что посадить? Растёт, даже когда игра закрыта.</small></p>` + CROPS.map(cr => { const [id,price,,n,need] = cr, open = soilLevel() >= need;
+      return item(open ? ITEMS[id][0] : "🔒", ITEMS[id][1], open ? `${clock(Math.round(growMs(cr)/1000))}, урожай ${n} шт.` : `Нужно мастерство ${need} ур.`,
+        open ? `<button data-seed="${id}" ${S.earth < price ? "disabled" : ""}>${fmt(price)} 🟤</button>` : "", "", open ? "" : "locked"); }).join("") + `<button class="wide" data-bed="back">Назад</button>`;
+  return `<div class="grid3">${S.beds.map((b,i) => { if (!b) return `<button class="bed" data-bed="${i}"><span>🟫</span>Посадить</button>`;
+      const left = bedLeft(b); return `<button class="bed ${left ? "" : "ripe"}" data-bed="${i}" ${left ? "disabled" : ""}><span>${left > growMs(CROPS.find(c => c[0] === b.c))/2000 ? "🌱" : ITEMS[b.c][0]}</span>${left ? clock(left) : "Собрать"}</button>`; }).join("")}</div>
+    ${S.beds.length < 9 ? `<button class="wide" data-bed="buy" ${S.earth < bedPrice() ? "disabled" : ""}>Новая грядка за ${fmt(bedPrice())} 🟤</button>` : ""}`;
+}];
+SHEETS.dig = ["Раскопки", () => {
+  if (!S.dig) newLayer();
+  const left = shovels(), found = S.dig.open[S.dig.stairs] !== undefined, wait = Math.ceil((S.shovelAt + shovelMs() - now())/1000);
+  return item("⛏️", `Слой ${S.dig.depth} · лопаток ${left} из ${SHOVEL_MAX}`, left < SHOVEL_MAX ? `Следующая через ${clock(Math.max(0,wait))}` : "Чем глубже, тем богаче", "")
+    + `<div class="grid5">${[...Array(20).keys()].map(i => S.dig.open[i] === undefined ? `<button class="soilcell" data-tile="${i}" ${left ? "" : "disabled"}></button>` : `<div class="hole">${withIcons(S.dig.open[i])}</div>`).join("")}</div>`
+    + (found ? `<button class="wide" data-deeper="1">Спуститься на слой ${S.dig.depth+1}</button>` : `<p><small>Найди спуск, чтобы копать глубже.</small></p>`)
+    + `<h3>Находки: ${S.arts.length} из ${ARTIFACTS.length}</h3><div class="grid3">${ARTIFACTS.map(([ico,name],i) => `<div class="find"><span>${S.arts.includes(i) ? ico : "❔"}</span>${S.arts.includes(i) ? name : "Не найдено"}</div>`).join("")}</div>`;
+}];
+SHEETS.guest = ["Гость", () => {
+  if (!S.visit) { const s = Math.max(0, Math.ceil((S.nextVisit - now())/1000)); return item("🚪", "Сейчас никого", `Следующий гость через ${clock(s)}. Всего помог: ${S.helped}`, ""); }
+  const v = S.visit, [ico,name] = VISITORS[v.who], want = v.item === "leaves" ? `${fmt(v.n)} 🍃` : `${ITEMS[v.item][0]} ${ITEMS[v.item][1]}: ${v.n} шт.`;
+  return item(spriteImg(ico), name, `Просит: ${want}<br>У тебя: ${v.item === "leaves" ? fmt(S.leaves) + " 🍃" : have(v.item) + " шт."}<br>Награда: ${v.gem ? "алмазы 💎" : v.item === "leaves" ? "земля 🟤" : "листва 🍃"}`, "")
+    + `<button class="wide" data-visit="help" ${canHelp(v) ? "" : "disabled"}>Угостить</button><button class="ghost" data-visit="no">Не сейчас</button>`
+    + (canHelp(v) ? "" : `<p><small>Морковь и другое растёт на грядках, плоды собирают с дерева.</small></p>`);
+}];
+SHEETS.places = ["Где растёт сад", () => PLACES.map(([id,ico,name,price]) => item(ico, name, S.places.includes(id) ? "Открыто" : "Новый вид вокруг сада",
+  S.place === id ? `<button disabled>Здесь</button>` : S.places.includes(id) ? `<button data-place="${id}">Перейти</button>` : `<button data-place="${id}" ${S.gems < price ? "disabled" : ""}>${price} 💎</button>`)).join("")];
+function sectionClick(d){
+  if (d.sell) sell(d.sell);
+  if (d.cook) cook(d.cook);
+  if (d.seed) { plant(seedBed, d.seed); seedBed = -1; }
+  if (d.bed !== undefined) { if (d.bed === "buy") buyBed(); else if (d.bed === "back") seedBed = -1; else if (!S.beds[+d.bed]) seedBed = +d.bed; else reap(+d.bed); }
+  if (d.tile !== undefined) digTile(+d.tile);
+  if (d.deeper) goDeeper();
+  if (d.visit) d.visit === "help" ? helpVisitor() : refuseVisitor();
+  if (d.place) pickPlace(d.place);
+  if (sheet) drawSheet();
+}
+
+/* ---------- Сцена ---------- */
+const cv = $("cv");
+let c = cv.getContext("2d");
+let W = 0, H = 0, G = 0, time = 0, shake = 0, flash = {id:"",t:0};
+const pops = [];
+function resize(){
+  const r = cv.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
+  W = r.width; H = r.height; G = H * 0.69;
+  cv.width = W*d; cv.height = H*d; c.setTransform(d,0,0,d,0,0);
+}
+new ResizeObserver(resize).observe(cv);
+
+const rnd = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const circle = (x,y,r,f) => { c.fillStyle = f; c.beginPath(); c.arc(x,y,Math.max(0,r),0,7); c.fill(); };
+const oval = (x,y,rx,ry,f,a=0) => { c.fillStyle = f; c.beginPath(); c.ellipse(x,y,rx,ry,a,0,7); c.fill(); };
+const rect = (x,y,w,h,f,r=3) => { c.fillStyle = f; c.beginPath(); c.roundRect ? c.roundRect(x,y,w,h,r) : c.rect(x,y,w,h); c.fill(); };
+const line = (pts,col,w) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = c.lineJoin = "round"; c.beginPath(); pts.forEach((p,i) => i ? c.lineTo(...p) : c.moveTo(...p)); c.stroke(); };
+const poly = (pts,f) => { c.fillStyle = f; c.beginPath(); pts.forEach((p,i) => i ? c.lineTo(...p) : c.moveTo(...p)); c.closePath(); c.fill(); };
+const eye = (x,y,r=1.8) => { circle(x,y,r,"#1d1410"); circle(x+r*0.3,y-r*0.35,r*0.35,"#fff"); };
+const flap = k => 0.45 + Math.abs(Math.sin(time*k))*0.55;
+const starShape = (r,f) => poly([0,1,2,3,4,5,6,7,8,9].map(i => { const a = i*0.628-1.571, q = i%2 ? r*0.45 : r; return [Math.cos(a)*q, Math.sin(a)*q]; }), f);
+const sparkle = f => poly([[0,-14],[3,-3],[14,0],[3,3],[0,14],[-3,3],[-14,0],[-3,-3]], f);
+const birdBody = (body,wing) => { poly([[-8,0],[-16,-6],[-14,4]], wing); oval(0,1,10,8,body); circle(7,-5,6,body); poly([[12,-6],[18,-4],[12,-2]],"#f2a43a"); oval(-2,2,6,4*flap(9),wing,-0.4); eye(8,-6); };
+// все рисунки в квадрате 32×32 с центром в нуле
+const SPRITES = {
+  "✦": () => sparkle("#fff8d0"),
+  "✨": () => sparkle("#ffd84a"),
+  "🌟": () => { starShape(14,"#ffe66b"); starShape(7,"#fff8d0"); },
+  "⭐": () => { circle(0,0,15,"#ffd84a44"); starShape(14,"#f7b92b"); starShape(8,"#ffe27a"); },
+  "🐝": () => { oval(-3,-8,5,7*flap(30),"#e8f6ffdd",-0.3); oval(5,-8,5,7*flap(30),"#e8f6ffdd",0.3); oval(0,2,11,8,"#f7c52b");
+    line([[-4,-5],[-4,9]],"#3b2a14",3); line([[2,-5],[2,9]],"#3b2a14",3); poly([[-10,0],[-15,2],[-10,4]],"#3b2a14"); eye(7,0); },
+  "🐣": () => { circle(0,3,9,"#ffd84a"); circle(3,-6,7,"#ffe27a"); poly([[9,-7],[14,-5],[9,-3]],"#f2a43a"); eye(5,-8); oval(-4,4,5,3,"#f5c22b"); },
+  "🐦": () => birdBody("#4ea8d8","#2f7fb0"),
+  "🦚": () => { for (let i = 0; i < 5; i++) { const a = -2.6 + i*0.42; line([[-4,2],[-4+Math.cos(a)*15, 2+Math.sin(a)*15]],"#f7a12b",3); circle(-4+Math.cos(a)*15, 2+Math.sin(a)*15, 2.6,"#ffd84a"); } birdBody("#e8552f","#ffb52b"); },
+  "🦉": () => { oval(0,2,10,12,"#9a6a42"); oval(0,6,6,7,"#e8cfa4"); poly([[-10,-6],[-9,-15],[-3,-9]],"#9a6a42"); poly([[10,-6],[9,-15],[3,-9]],"#9a6a42");
+    circle(-4,-4,4.5,"#fff"); circle(4,-4,4.5,"#fff"); eye(-4,-4,2.2); eye(4,-4,2.2); poly([[-2,0],[2,0],[0,4]],"#f2a43a"); },
+  "🐈": () => { line([[-9,6],[-15,2+Math.sin(time*3)*3],[-13,-6]],"#e59a4a",3.5); oval(-2,5,10,8,"#e59a4a"); circle(7,-4,7,"#eda85c");
+    poly([[1,-8],[2,-15],[7,-11]],"#eda85c"); poly([[13,-8],[13,-15],[8,-11]],"#eda85c"); oval(9,-1,4,3,"#fff1dc"); eye(5,-5,1.6); eye(11,-5,1.6); line([[-4,0],[-3,4]],"#b86f28",2); line([[1,0],[1,4]],"#b86f28",2); },
+  "🦊": () => { poly([[-6,6],[-17,-4+Math.sin(time*2)*2],[-13,9]],"#e2702a"); circle(-15,-2+Math.sin(time*2)*2,3,"#fff"); oval(-2,6,10,7,"#e2702a");
+    poly([[1,-4],[10,-10],[16,2],[8,5]],"#e8802f"); poly([[2,-7],[2,-16],[8,-10]],"#c65a1c"); poly([[9,-10],[14,-15],[14,-6]],"#c65a1c"); poly([[9,1],[16,2],[9,6]],"#fff"); circle(16,2,1.8,"#2b1a10"); eye(9,-3); },
+  "🐇": () => { oval(3,-11,2.6,8,"#e9e4dc",-0.15); oval(9,-10,2.6,8,"#e9e4dc",0.3); oval(3,-11,1.2,5,"#f4b6c0",-0.15); oval(-2,6,10,8,"#e9e4dc"); circle(6,-1,7,"#f4f0ea"); circle(-12,6,4,"#fff"); eye(8,-2); circle(12.5,1,1.4,"#e07a8a"); },
+  "🐿️": () => { oval(-9,-2,6,12,"#b86a30",-0.35+Math.sin(time*2)*0.08); oval(-10,-6,3,6,"#e09a5a",-0.35); oval(1,5,7,9,"#c97b3c"); circle(5,-5,6,"#d68a48"); poly([[1,-9],[3,-15],[7,-10]],"#d68a48"); oval(3,7,4,5,"#f2d2a8"); eye(7,-6); circle(9,2,2.6,"#8a5a32"); },
+  "🐞": () => { circle(8,0,5,"#2b1a10"); oval(-1,2,10,9,"#e2412f"); line([[-11,2],[8,2]],"#2b1a10",1.4); [[-5,-2],[2,-3],[-4,6],[3,6]].forEach(p => circle(p[0],p[1],2,"#2b1a10")); circle(10,-2,1.2,"#fff"); },
+  "🦋": () => { const k = flap(7); oval(-7*k,-5,7*k,8,"#f28a3a",-0.5); oval(7*k,-5,7*k,8,"#f28a3a",0.5); oval(-6*k,6,5*k,6,"#ffc04a",0.5); oval(6*k,6,5*k,6,"#ffc04a",-0.5); line([[0,-7],[0,9]],"#2b1a10",2.6); line([[0,-7],[-4,-13]],"#2b1a10",1); line([[0,-7],[4,-13]],"#2b1a10",1); },
+  "🦌": () => { [-7,-3,4,8].forEach(x => line([[x,5],[x,15]],"#8a5a32",2.4)); oval(0,3,11,7,"#b87c46"); line([[7,1],[10,-7]],"#b87c46",5); oval(12,-9,6,4.5,"#c48a52",0.25); circle(17,-8,1.6,"#2b1a10"); eye(11,-10,1.4);
+    line([[9,-12],[5,-16],[7,-19]],"#e8d2a8",1.8); line([[5,-16],[1,-17]],"#e8d2a8",1.8); line([[11,-13],[14,-18],[12,-21]],"#e8d2a8",1.8); [[-4,1],[1,0],[-1,4]].forEach(p => circle(p[0],p[1],1.1,"#fff")); },
+  "🐛": () => { for (let i = 0; i < 4; i++) circle(-11+i*6, 3+Math.sin(time*7+i*1.4)*3, 5, i%2 ? "#7cc33f" : "#97d84f"); const y = 0+Math.sin(time*7+5.6)*2; circle(12,y,6,"#a8e45c"); line([[11,y-5],[9,y-11]],"#3d6b1f",1.3); line([[14,y-5],[16,y-11]],"#3d6b1f",1.3); eye(13,y-1); },
+  "🦔": () => { for (let i = 0; i < 11; i++) { const a = 3.0 + i*0.31; poly([[Math.cos(a)*8,4+Math.sin(a)*7],[Math.cos(a+0.16)*16,4+Math.sin(a+0.16)*13],[Math.cos(a+0.32)*8,4+Math.sin(a+0.32)*7]],"#6b4a2e"); }
+    oval(0,4,11,8,"#8a6038"); poly([[5,0],[17,6],[6,11]],"#d9b48a"); circle(17,6,1.8,"#2b1a10"); eye(9,3); },
+  acorn: () => { oval(0,4,8,10,"#c9883f"); oval(-3,3,2,5,"#ffffff55"); oval(0,-4,10,6,"#7a4a28"); line([[0,-9],[2,-14]],"#7a4a28",2.4); },
+  cone: () => { line([[0,-10],[0,-15]],"#5d3f2b",2); for (let i = 0; i < 4; i++) for (let j = -1; j <= 1; j++) { const w = 1 - Math.abs(i-1.5)*0.18; oval(j*5*w + (i%2?2:-2), -7+i*6, 4.5*w, 4.5, (i+j)%2 ? "#8a5a34" : "#a9744a"); } },
+  catkin: () => { line([[-6,-13],[0,-9],[7,-13]],"#6b5a3a",2); [-5,5].forEach(x => { for (let i = 0; i < 6; i++) oval(x, -7+i*3.6, 3.2, 2.6, i%2 ? "#c9b84a" : "#e0d266"); }); },
+  samara: () => { [-1,1].forEach(d => { c.fillStyle = "#e8a04a"; c.beginPath(); c.moveTo(0,-4); c.quadraticCurveTo(d*16,-10,d*13,11); c.quadraticCurveTo(d*3,8,0,-4); c.fill(); line([[0,-4],[d*10,8]],"#a8611f",1); circle(d*2.5,-3,3,"#a8611f"); }); line([[0,-6],[0,-13]],"#7a4a28",1.8); },
+  cherry: () => { line([[-6,4],[0,-12],[7,3]],"#4a7f2c",1.8); oval(5,-11,6,3,"#6fae40",0.4); circle(-6,6,7,"#c8283c"); circle(7,5,7,"#e0364a"); circle(-8,4,2,"#ffffff88"); circle(5,3,2,"#ffffff88"); },
+  "🌿": () => { line([[0,12],[0,-10]],"#3f7d32",2); for (let i = 0; i < 3; i++) { oval(-5,6-i*7,6,3,"#5a9a3c",0.6); oval(5,3-i*7,6,3,"#74b04a",-0.6); } },
+  "🌱": () => { line([[0,12],[0,-2]],"#4a8a2c",2.4); oval(-6,-5,7,4,"#8fd16a",0.5); oval(6,-6,7,4,"#8fd16a",-0.5); },
+  "🌷": () => { line([[0,13],[0,0]],"#4a8a2c",2.4); oval(5,8,6,2.5,"#6fae40",-0.7); poly([[-7,-3],[-7,-13],[-3,-8],[0,-14],[3,-8],[7,-13],[7,-3],[0,2]],"#e8557a"); },
+  "🍂": () => { oval(-5,3,8,4,"#d98a26",0.6); oval(5,-2,8,4,"#c4561f",-0.5); oval(1,7,7,3.5,"#e8b530",0.1); },
+  "♻️": () => { c.strokeStyle = "#cdeeb8"; c.lineWidth = 3; c.beginPath(); c.arc(0,0,8,0.5,5.6); c.stroke(); poly([[4,-11],[11,-8],[5,-3]],"#cdeeb8"); },
+  "🧪": () => { rect(-4,-12,8,22,"#e8fbffcc",4); rect(-4,0,8,10,"#7be07a",4); line([[-6,-12],[6,-12]],"#6d97a8",2); },
+  "🔬": () => { rect(-9,9,18,4,"#444e57"); line([[4,9],[6,-1],[-2,-8]],"#444e57",3.5); line([[-6,-12],[1,-4]],"#8d9aa4",5); circle(-1,4,3,"#8d9aa4"); },
+  apple: () => { circle(-4,2,8,"#d7332f"); circle(4,2,8,"#e2423a"); circle(-5,-1,2.2,"#ffffff88"); line([[0,-5],[2,-12]],"#6b4a2e",2); oval(7,-10,5,2.6,"#6fae40",-0.4); },
+  rowan: () => { line([[0,-13],[0,-6]],"#6b4a2e",1.8); [[-7,-2],[0,-4],[7,-2],[-4,4],[4,4],[0,10],[-9,5],[9,5]].forEach(q => { circle(q[0],q[1],4,"#e8481f"); circle(q[0]-1,q[1]-1.4,1.2,"#ffb59a"); }); },
+  coconut: () => { circle(-5,3,8,"#7a4a28"); circle(6,1,8,"#8d5a32"); circle(1,8,7,"#6b3f20"); circle(4,-2,2,"#ffffff55"); },
+  baobab: () => { oval(0,3,7,11,"#c9b357"); oval(-2,1,2,6,"#ffffff55"); line([[0,-8],[0,-14]],"#6b4a2e",2); },
+  orb: () => { circle(0,0,13,"#b7a6ff55"); circle(0,0,8,"#8f7cf0"); circle(-3,-3,3,"#ffffffcc"); starShape(5,"#fff7a8"); },
+  "◡̈": () => { eye(-5,-3,2); eye(5,-3,2); c.strokeStyle = "#3b5a70"; c.lineWidth = 2; c.beginPath(); c.arc(0,1,5,0.3,2.84); c.stroke(); }
+};
+const emoji = (e,x,y,s) => {
+  if (SPRITES[e]) { c.save(); c.translate(x,y); c.scale(s/30, s/30); SPRITES[e](); c.restore(); return; }
+  c.font = `${s}px sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#000"; c.fillText(e,x,y);
+};
+const FRUIT_SPRITE = {oak:"acorn", birch:"catkin", maple:"samara", spruce:"cone", sakura:"cherry", apple:"apple", rowan:"rowan", willow:"catkin", pine:"cone", palm:"coconut", baobab:"baobab", magic:"orb"};
+const spriteCache = {};
+function spriteImg(key){ // тот же рисунок для списков в меню
+  if (!spriteCache[key]) { const el = document.createElement("canvas"), keep = c; el.width = el.height = 72;
+    c = el.getContext("2d"); emoji(key,36,36,56); c = keep; spriteCache[key] = el.toDataURL(); }
+  return `<img class="i" alt="" src="${spriteCache[key]}">`;
+}
+
+// время суток по часам игрока; восход и закат зависят от сезона
+const SKY = {day:["#6fbbe8","#dcf2ea"], dawn:["#7f97d4","#ffd3ac"], dusk:["#50589c","#f6a476"], night:["#0e1a3a","#385a80"]};
+function phase(){
+  const f = dayPart(); // 0 — рассвет нового дня
+  return f < 0.1 ? "dawn" : f < 0.55 ? "day" : f < 0.65 ? "dusk" : "night";
+}
+let headerColor = "";
+function sky(){
+  const l = lv("sun"), tier = tierOf(l), ph = phase(), night = ph === "night";
+  const cols = ph === "day" && tier >= 4 ? ["#f2ab6c","#ffedbd"] : SKY[ph];
+  if (cols[0] !== headerColor) { headerColor = cols[0]; document.querySelector("header").style.background = cols[0];
+    if (tgAt("6.9")) try { tg.setHeaderColor(cols[0]); } catch(e) {} }
+  const g = c.createLinearGradient(0,0,0,G);
+  g.addColorStop(0, cols[0]); g.addColorStop(1, cols[1]);
+  c.fillStyle = g; c.fillRect(0,0,W,G);
+  if (night) for (let i = 0; i < 60; i++) circle(rnd(i+500)*W, rnd(i+600)*G*0.7, 0.6+rnd(i)*1.2, `rgba(255,255,255,${0.45+0.45*Math.sin(time*1.5+i)})`);
+  const sx = W*0.84, sy = 62, r = 16 + tier*3;
+  const halo = c.createRadialGradient(sx,sy,r*0.6,sx,sy,r*3.5);
+  halo.addColorStop(0, night ? "#cfe0ff66" : "#fff0a0aa"); halo.addColorStop(1, "#ffffff00");
+  circle(sx,sy,r*3.5,halo); circle(sx,sy,r, night ? "#f4f1dc" : "#ffd84a");
+  if (night) [[-5,-4,4],[6,3,3],[-2,8,2]].forEach(p => circle(sx+p[0],sy+p[1],p[2],"#d8d5bf"));
+  else if (l) for (let i = 0; i < 8 + tier*2; i++) { const a = i/(8+tier*2)*6.283 + time*0.2;
+    line([[sx+Math.cos(a)*(r+5), sy+Math.sin(a)*(r+5)], [sx+Math.cos(a)*(r+10+tier*2), sy+Math.sin(a)*(r+10+tier*2)]], "#ffc21f", 3); }
+  if (tier >= 3 && !night) ["#e8655a","#f2a93b","#f4df4e","#6fbf5b","#54a6d9","#8a72c9"].forEach((col,i) => {
+    c.strokeStyle = col+"66"; c.lineWidth = 6; c.beginPath(); c.arc(W*0.5, G, W*0.52 - i*6, Math.PI, 0); c.stroke(); });
+  if (tier >= 5) for (let i = 0; i < 14; i++) emoji("✦", rnd(i)*W, 30+rnd(i+40)*H*0.3, 8+Math.sin(time*2+i)*3);
+  for (let i = 0; i < 3; i++) { const x = (rnd(i+5)*W + time*(5+i*2)) % (W+120) - 70, y = 70 + i*32, k = 1 - i*0.18;
+    c.fillStyle = night ? "#8fa3c844" : "#ffffffd9"; c.beginPath();
+    [[0,0,13],[17,-8,18],[37,-1,14],[19,3,15]].forEach(p => { c.moveTo(x+p[0]*k+p[2]*k, y+p[1]*k); c.arc(x+p[0]*k, y+p[1]*k, p[2]*k, 0, 7); }); c.fill(); }
+  hills(night);
+}
+function hills(night){
+  if (S.place !== "meadow") return backdrop(night);
+  const se = season();
+  const tones = night ? (se === 0 ? ["#47618a","#6b84a8"] : ["#22415a","#1d4440"])
+    : [["#c3d9e6","#dfeaf1"],["#9fcfa8","#7fbb72"],["#93c49a","#6eab5f"],["#d5b277","#bd8c4a"]][se];
+  tones.forEach((col,k) => {
+    const y = x => G - (k ? 26 : 62) - Math.sin(x/(k ? 61 : 83) + k*2.4)*(k ? 11 : 17);
+    c.fillStyle = col; c.beginPath(); c.moveTo(0,G);
+    for (let x = 0; x <= W+8; x += 8) c.lineTo(x, y(x));
+    c.lineTo(W,G); c.fill();
+    for (let i = 0; i < (k ? 9 : 14); i++) { const x = rnd(i+k*50+700)*W, s = 7 + rnd(i+k)*9 + k*3, b = y(x)+4;
+      c.beginPath(); c.moveTo(x-s*0.5,b); c.lineTo(x,b-s*1.6); c.lineTo(x+s*0.5,b); c.fill(); }
+  });
+}
+function ground(){
+  const g = c.createLinearGradient(0,G,0,H);
+  g.addColorStop(0,"#80512f"); g.addColorStop(1,"#3a2318");
+  c.fillStyle = g; c.fillRect(0,G,W,H-G);
+  [[0.3,"#6d4429"],[0.66,"#4f301f"]].forEach(([p,col],k) => {
+    const y = G + (H-G)*p; c.fillStyle = col; c.beginPath(); c.moveTo(0,H);
+    for (let x = 0; x <= W+10; x += 10) c.lineTo(x, y + Math.sin(x/37 + k*3)*5);
+    c.lineTo(W,H); c.fill(); });
+  for (let i = 0; i < 28; i++) { const x = rnd(i)*W, y = G+16+rnd(i+90)*(H-G-20), r = 2+rnd(i+7)*4;
+    oval(x,y,r*1.3,r,"#00000033"); oval(x-r*0.3,y-r*0.35,r*0.7,r*0.4,"#ffffff1f"); }
+  const turf = S.place === "desert" ? ["#e8c078","#c99a56"] : S.place === "sea" ? ["#efd9a6","#d4b676"] : [["#f4f9fd","#d3e2ee"],["#7cbc4a","#548a32"],["#6fae40","#4a7f2c"],["#c3963c","#96702a"]][season()];
+  rect(0,G-5,W,12,turf[1],6);
+  for (let x = 3; x < W; x += 6) line([[x,G+1],[x+Math.sin(time+x)*2+(rnd(x+1)-0.5)*5,G-5-rnd(x)*8]], turf[x%12 === 3 ? 1 : 0], 2.5);
+  if ((season() === 1 || season() === 2) && S.place !== "desert" && S.place !== "sea") for (let i = 0; i < 9; i++) { const x = rnd(i+800)*W, y = G-6-rnd(i)*4;
+    for (let k = 0; k < 5; k++) circle(x+Math.cos(k*1.256)*3, y+Math.sin(k*1.256)*3, 2.3, i%2 ? "#fff" : "#ff9fbd"); circle(x,y,1.8,"#ffcc33"); }
+}
+// корневая система у каждого дерева своя, как в природе
+const ROOTS = {
+  oak:{name:"стержневой корень и мощные боковые", mains:6, spread:.36, depth:.8, tap:1.1, thick:1.2, branch:4, wobble:30, col:["#4f321c","#c79a68","#ecd3ac"]},
+  birch:{name:"поверхностные, тонкие и широкие", mains:9, spread:.47, depth:.45, tap:0, thick:.65, branch:5, wobble:22, col:["#6b5236","#e6d3b0","#fbf0d8"]},
+  maple:{name:"сердцевидные: косые корни веером", mains:8, spread:.32, depth:.85, tap:0, thick:1, branch:4, wobble:26, col:["#55301f","#c98d63","#ebc19c"]},
+  spruce:{name:"плоская тарелка у самой поверхности", mains:8, spread:.48, depth:.3, tap:0, thick:1.05, branch:5, wobble:16, col:["#3f2a1a","#b08560","#d9b48e"]},
+  sakura:{name:"неглубокие раскидистые", mains:7, spread:.42, depth:.55, tap:0, thick:.85, branch:4, wobble:36, col:["#4a2826","#c48a80","#e9bcb2"]},
+  apple:{name:"ветвистые, средней глубины", mains:7, spread:.34, depth:.7, tap:.6, thick:1, branch:5, wobble:28, col:["#553419","#cf9f6c","#efd2a8"]},
+  rowan:{name:"компактные и густые", mains:8, spread:.26, depth:.65, tap:.4, thick:.8, branch:5, wobble:24, col:["#4d3b30","#bda591","#e2d0bf"]},
+  willow:{name:"густая мочка, тянется к воде", mains:12, spread:.49, depth:.8, tap:0, thick:.75, branch:6, wobble:44, col:["#4f4022","#c9b274","#ecdca8"]},
+  pine:{name:"глубокий стержень и якорные отростки", mains:5, spread:.36, depth:.62, tap:1.25, thick:1.1, branch:3, wobble:14, sinkers:true, col:["#5a2d16","#d08a54","#efb68a"]},
+  palm:{name:"пучок одинаковых шнуров", mains:22, spread:.3, depth:.9, tap:0, thick:.45, branch:0, wobble:18, col:["#6b4f2a","#d6b57c","#f0d9ac"]},
+  baobab:{name:"толстые корни-кладовые", mains:6, spread:.49, depth:.55, tap:.7, thick:2.1, branch:3, wobble:34, col:["#5d4034","#bd9079","#ddb7a2"]},
+  magic:{name:"светящиеся спирали", mains:8, spread:.4, depth:.85, tap:.8, thick:.9, branch:4, wobble:58, glow:true, col:["#2d1f5c","#8f7cf0","#c9f6ff"]}
+};
+// сужающийся гладкий корень: возвращает точки, чтобы от них росли отростки
+function rootShape(x0,y0,x1,y1,w,seed,wobble,col){
+  const B = H - 16, N = 12, pts = [];
+  x1 = Math.max(4, Math.min(W-4, x1)); y1 = Math.min(B, y1);
+  const cx = x0 + (x1-x0)*0.55, cy = y0 + (y1-y0)*0.18;
+  for (let i = 0; i <= N; i++) { const t = i/N, wave = Math.sin(t*(3+rnd(seed)*4) + seed)*wobble*0.22*t*(1-t*0.4);
+    pts.push([(1-t)*(1-t)*x0 + 2*(1-t)*t*cx + t*t*x1 + wave, Math.min(B, (1-t)*(1-t)*y0 + 2*(1-t)*t*cy + t*t*y1 + wave*0.5)]); }
+  const side = (grow, shift) => { const L = [], R = [];
+    pts.forEach((p,i) => { const a = pts[Math.max(0,i-1)], b = pts[Math.min(N,i+1)], dx = b[0]-a[0], dy = b[1]-a[1], d = Math.hypot(dx,dy) || 1;
+      const half = Math.max(0.35, w*(1 - i/N*0.93))/2 + grow, nx = -dy/d*half, ny = dx/d*half;
+      L.push([p[0]+nx+shift, p[1]+ny+shift]); R.push([p[0]-nx+shift, p[1]-ny+shift]); });
+    return L.concat(R.reverse()); };
+  poly(side(1.1,0), col[0]); poly(side(0,0), col[1]);
+  if (w > 3.5) line(pts.slice(0,9).map(p => [p[0]-w*0.14, p[1]-w*0.14]), col[2]+"aa", w*0.16);
+  return pts;
+}
+function roots(x){
+  const l = lv("roots"); if (!l) return;
+  const k = ROOTS[S.tree] || ROOTS.oak, tier = tierOf(l), room = H - 18 - G;
+  const n = Math.max(2, Math.min(k.mains, 2 + Math.floor(l * k.mains / 22)));
+  const grow = Math.min(1, 0.4 + l/35), width = (3 + Math.min(12, l*0.34)) * k.thick;
+  const forks = l < 5 ? 0 : Math.min(k.branch, 1 + Math.floor(l/7));
+  if (k.glow) for (let i = 0; i < 3; i++) circle(x, G+room*0.4, room*(0.75-i*0.2), "#8f7cf012");
+  const tips = [];
+  const fork = (pts, w, seed, depthLeft) => { // боковые отростки и волоски
+    for (let j = 1; j <= forks; j++) { const at = Math.min(11, 2 + Math.floor(j*9/(forks+1))), p = pts[at], side = (j + seed) % 2 ? 1 : -1;
+      const len = (14 + rnd(seed*7+j)*34) * grow, sub = w*(1-at/12)*0.6 + 0.7;
+      const end = k.sinkers ? [p[0]+side*4, p[1]+len*1.5] : [p[0]+side*len*(0.6+k.spread), p[1]+len*k.depth*0.8];
+      const q = rootShape(p[0],p[1],end[0],end[1],sub,seed*3+j,k.wobble*0.6,k.col);
+      tips.push(q[12]);
+      if (depthLeft && l >= 18) { const m = q[6]; rootShape(m[0],m[1],m[0]-side*len*0.35,m[1]+len*0.45,sub*0.5,seed*5+j,k.wobble*0.4,k.col); }
+      line([q[8],[q[8][0]+side*5,q[8][1]+4]], k.col[1], 0.6); line([q[10],[q[10][0]-side*4,q[10][1]+4]], k.col[1], 0.6); } };
+  for (let i = 0; i < n; i++) {
+    const side = i%2 ? 1 : -1, rank = Math.floor(i/2)/Math.max(1, Math.ceil(n/2)), reach = 0.2 + rank*0.8;
+    const palm = !k.branch;
+    const ex = x + side*W*k.spread*(palm ? rnd(i+5) : reach)*grow, ey = G + 2 + room*k.depth*grow*(palm ? 0.55+rnd(i+9)*0.45 : 1.08 - reach*0.55 + rnd(i+9)*0.1);
+    const w = width*(palm ? 1 : 1 - reach*0.4);
+    const pts = rootShape(x + side*Math.min(14, width*0.6)*rank, G+1, ex, ey, w, i+3, k.wobble, k.col);
+    tips.push(pts[12]); if (k.branch) fork(pts, w, i+3, i < 4); else { line([pts[9],[pts[9][0]+side*4,pts[9][1]+5]], k.col[1], 0.7); }
+  }
+  if (k.tap && l >= 3) { const pts = rootShape(x, G+1, x+5, G + room*grow*Math.min(1, 0.75*k.tap), width*1.35*k.tap, 41, k.wobble*0.6, k.col); tips.push(pts[12]); if (forks) fork(pts, width*1.2, 41, true); }
+  if (tier >= 3 || k.glow) tips.forEach((p,i) => { if (i%2) return; const col = k.glow ? "#bff8ff" : l >= 40 ? "#8dffd9" : "#fff3d6";
+    circle(p[0],p[1],4+Math.sin(time*3+i),col+"33"); circle(p[0],p[1],1.6,col); });
+}
+
+// то, что куплено для земли
+function underground(x){
+  const B = H - 24;
+  const m = lv("minerals");
+  if (m) { const t = tierOf(m), col = ["#e8e2d4","#bfe6ff","#e08a4a","#35c08a","#b57cf0","#e8fbff"][t];
+    for (let i = 0; i < Math.min(16, 3 + m/3); i++) { const px = rnd(i+400)*W, py = G+22+rnd(i+420)*Math.max(8,B-G-22), r = 2.5+t*0.8;
+      c.fillStyle = col; c.beginPath(); c.moveTo(px,py-r*1.5); c.lineTo(px+r,py); c.lineTo(px,py+r); c.lineTo(px-r,py); c.fill(); circle(px-1,py-2,0.9,"#fff"); } }
+  const sp = lv("spring");
+  if (sp) { const t = tierOf(sp), rx = 16 + t*8, px = W*0.83, py = B-8;
+    oval(px,py,rx+4,10+t,"#2a1a12"); oval(px,py+2,rx,7+t*0.8, t === 5 ? "#6ff0e0" : "#4aa8e0"); oval(px-rx*0.3,py,rx*0.35,2,"#ffffffaa");
+    if (t >= 3) line([[px+rx,py],[W+5,py-6]], "#4aa8e0", 5);
+    if (t >= 2) for (let i = 0; i < 4; i++) circle(px-rx*0.6+i*rx*0.4, py - ((time*14+i*9)%26), 1.8, "#bfe8ff"); }
+}
+function mulch(x){
+  const l = lv("mulch"); if (!l) return;
+  const t = tierOf(l), r = 26 + t*7;
+  for (let i = 0; i < 12 + t*5; i++) { const px = x - r + rnd(i+100)*r*2, py = G - 1 + rnd(i+130)*5;
+    if (t === 0) rect(px,py,6,3,"#c99a5e",1); else if (t === 1) oval(px,py+1,5,3,"#7a4a28",rnd(i)*3);
+    else if (t === 2) oval(px,py+1,4.5,3.2,["#c9c4bb","#9d9890","#e2ddd2"][i%3]);
+    else if (t === 3) { circle(px,py-3,2.8,["#ff7fa8","#fff","#ffd23f"][i%3]); circle(px,py-3,1,"#8a5a20"); }
+    else rect(px,py-2,9,7, t === 5 ? "#f2c23a" : "#8f8a82",3); }
+}
+function hoe(){
+  const l = lv("hoe"); if (!l) return;
+  const t = tierOf(l), x = W*0.64, stick = () => line([[x,G],[x+12,G-34]], "#8a5a32", 4);
+  if (t === 0) stick();
+  if (t === 1) { stick(); line([[x+12,G-34],[x+22,G-29]], "#8d98a0", 6); }
+  if (t === 2) { line([[x,G-10],[x+10,G-40]], "#8a5a32", 4); line([[x+5,G-42],[x+16,G-39]], "#8a5a32", 4); rect(x-7,G-12,13,15,"#9aa6ae",4); }
+  if (t === 3) { line([[x+4,G-12],[x+12,G-42]], "#8a5a32", 4); line([[x-5,G-10],[x+13,G-14]], "#77838b", 4); for (let i = 0; i < 4; i++) line([[x-4+i*5,G-11-i],[x-6+i*5,G+2]], "#77838b", 2.5); }
+  if (t >= 4) { const big = t === 5; rect(x-14,G-(big?30:22),big?34:26,big?18:12,big?"#d6412f":"#e8a53a",5); if (big) rect(x+2,G-44,16,16,"#cfeaff",3);
+    circle(x-8,G-7,7,"#2b2b2b"); circle(x+14,G-(big?11:7),big?11:7,"#2b2b2b"); circle(x-8,G-7,2.5,"#ddd"); circle(x+14,G-(big?11:7),3,"#ddd"); line([[x+22,G-20],[x+30,G-4]], "#666", 3); }
+}
+function fence(){
+  const l = lv("fence"); if (!l) return;
+  const t = tierOf(l), col = ["#8a6038","#a97b4b","#f1ede2","#9a958c","#333b42","#eab933"][t];
+  if (t === 3) { for (let r = 0; r < 2; r++) for (let x = -10 + r*10; x < W; x += 22) rect(x,G-12-r*10,20,9,r ? "#aca79e" : col,4); return; }
+  if (t > 0) { line([[0,G-10],[W,G-10]], col, 3.5); line([[0,G-22],[W,G-22]], col, 3.5); }
+  for (let x = 6; x < W; x += t === 0 ? 34 : t >= 4 ? 13 : 17) { const h = t === 0 ? 18 : 29;
+    line([[x,G-2],[x,G-h]], col, t >= 4 ? 2.5 : t === 0 ? 4 : 7); if (t >= 4) circle(x,G-h-2,3,col); }
+}
+function lamp(){
+  const l = lv("lamp"); if (!l) return;
+  const t = tierOf(l), x = W*0.07, on = phase() === "night" || phase() === "dusk";
+  const glow = (px,py,r,col="#ffd86b") => { if (on) circle(px,py,r*4+Math.sin(time*3+px),col+"26"), circle(px,py,r*2,col+"44"); circle(px,py,r,on ? col : "#f7edc8"); };
+  if (t === 0) { rect(x-4,G-18,8,18,"#f3ead2"); glow(x,G-23,3.5); }
+  if (t === 1) { rect(x-8,G-4,16,5,"#444"); rect(x-7,G-26,14,22,"#ffffff55",6); line([[x-8,G-27],[x+8,G-27]],"#444",4); glow(x,G-15,5); }
+  if (t === 2 || t === 3) { line([[x,G],[x,G-56]],"#2f3a40",4); if (t === 2) glow(x,G-62,7); else { line([[x-13,G-52],[x+13,G-52]],"#2f3a40",3); glow(x-13,G-59,6); glow(x+13,G-59,6); } }
+  if (t === 4) { line([[x,G],[x,G-60]],"#6b4a2e",4); line([[W*0.94,G],[W*0.94,G-60]],"#6b4a2e",4); for (let i = 0; i <= 12; i++) { const k = i/12; glow(x+(W*0.87)*k, G-60+Math.sin(k*Math.PI)*16, 2.6, ["#ff8f8f","#ffd86b","#8fe0ff"][i%3]); } }
+  if (t === 5) for (let i = 0; i < 9; i++) glow(rnd(i+44)*W, G-30-rnd(i+55)*G*0.45+Math.sin(time+i)*10, 3.5, ["#b7a6ff","#8fffd6","#ffd86b"][i%3]);
+}
+function bench(){
+  const l = lv("bench"); if (!l) return;
+  const t = tierOf(l), x = W*0.35, seat = () => { rect(x-22,G-14,44,6,"#b57a45"); line([[x-17,G-9],[x-17,G]],"#6b4a2e",4); line([[x+17,G-9],[x+17,G]],"#6b4a2e",4); };
+  if (t === 0) { rect(x-10,G-13,20,13,"#8a5a32",4); oval(x,G-13,10,4,"#d8ab72"); }
+  if (t === 1) { rect(x-22,G-12,44,11,"#8a5a32",6); oval(x+22,G-6.5,4,5.5,"#d8ab72"); }
+  if (t >= 2) { if (t === 4) { line([[x,G],[x,G-52]],"#555",2.5); c.fillStyle = "#e2574c"; c.beginPath(); c.arc(x,G-48,30,Math.PI,0); c.fill(); }
+    if (t === 5) { for (const d of [-28,28]) line([[x+d,G],[x+d,G-44]],"#f1ede2",4); c.fillStyle = "#b5523c"; c.beginPath(); c.moveTo(x-36,G-42); c.lineTo(x,G-66); c.lineTo(x+36,G-42); c.fill(); }
+    seat(); rect(x-22,G-27,44,5,"#a96f3d"); }
+  if (t >= 3) { rect(x+4,G-22,12,8,"#fff",3); line([[x+8,G-24],[x+10,G-30+Math.sin(time*3)*2]],"#ffffff88",2); }
+}
+function house(x){
+  const l = lv("house"); if (!l) return;
+  const t = tierOf(l), h = treeH(), y = G - h*0.36, s = Math.max(0.65, Math.min(1.1, h/150));
+  c.save(); c.translate(x,y); c.scale(s,s);
+  if (t === 0) for (let i = 0; i < 3; i++) rect(-11,18+i*12,22,4,"#c99a5e",1);
+  if (t >= 1) { rect(-30,6,60,6,"#8a5a32"); line([[-24,12],[-6,28]],"#6b4a2e",4); line([[24,12],[6,28]],"#6b4a2e",4); for (let i = 0; i < 5; i++) line([[20,12+i*9],[32,12+i*9]],"#c99a5e",2.5); }
+  if (t === 2) { c.fillStyle = "#c9a15c"; c.beginPath(); c.moveTo(-28,6); c.lineTo(0,-30); c.lineTo(28,6); c.fill(); c.fillStyle = "#3b2a14"; c.beginPath(); c.moveTo(-9,6); c.lineTo(0,-12); c.lineTo(9,6); c.fill(); }
+  if (t >= 3) { const floors = t >= 4 ? 2 : 1;
+    for (let f = 0; f < floors; f++) { rect(-22+f*4,-24-f*28,44-f*8,30,"#d9a066"); rect(-13+f*6,-17-f*28,10,10, phase() === "night" ? "#ffe27a" : "#9fd6f0",2); rect(5-f*2,-12-f*28,10,18,"#7a4a28",3); }
+    const top = -24-(floors-1)*28; c.fillStyle = t === 5 ? "#5a63b8" : "#b5523c"; c.beginPath(); c.moveTo(-30,top+2); c.lineTo(0,top-24); c.lineTo(30,top+2); c.fill();
+    if (t === 5) { for (const d of [-30,30]) { rect(d-7,-30,14,36,"#c9bfae"); c.fillStyle = "#5a63b8"; c.beginPath(); c.moveTo(d-10,-30); c.lineTo(d,-48); c.lineTo(d+10,-30); c.fill(); } line([[0,top-24],[0,top-42]],"#444",2); rect(0,top-42,14,9,"#e2574c",1); } }
+  c.restore();
+}
+function worms(){
+  const l = lv("worms"); if (!l) return;
+  const tier = tierOf(l), n = Math.min(6, 1 + Math.floor(l/5));
+  for (let i = 0; i < n; i++) {
+    const x = 20 + rnd(i+60)*(W-60), y = G+18+rnd(i+70)*Math.max(10,H-G-48);
+    const pts = []; for (let k = 0; k < 6; k++) pts.push([x+k*4, y+Math.sin(time*4+k+i)*3]);
+    if (tier >= 2) line([[x-25,y],[x+45,y]], "#0003", 11);
+    line(pts, "#e58f8f", 4);
+  }
+  if (tier >= 4) { oval(W*0.14,H-34,28,15,"#2b1a10"); }
+  if (tier >= 3) emoji("🦔", W*0.14, H-34, 22);
+  if (tier >= 5) for (let i = 0; i < 4; i++) { oval(W*0.36+i*30, H-30, 11, 10, "#2b1a10"); circle(W*0.36+i*30, H-30, 3, "#ffd76a"); }
+}
+
+function leaf(x,y,s,i,tree){
+  const autumn = season() === 3 && !EVERGREEN.includes(tree.id);
+  const col = (autumn ? ["#d98a26","#e8b530","#c4561f"] : tree.leaves)[Math.floor(i) % 3], a = rnd(i)*6.28 + Math.sin(time*1.5+i)*0.15;
+  if (tree.id === "maple") { c.save(); c.translate(x,y); c.rotate(a); c.fillStyle = col; c.beginPath();
+    for (let k = 0; k < 10; k++) { const r = k%2 ? s*0.45 : s*1.15, q = k*0.628; k ? c.lineTo(Math.cos(q)*r, Math.sin(q)*r) : c.moveTo(r,0); }
+    c.fill(); c.restore(); }
+  else if (tree.id === "sakura") { for (let k = 0; k < 5; k++) circle(x+Math.cos(a+k*1.256)*s*0.55, y+Math.sin(a+k*1.256)*s*0.55, s*0.48, col); circle(x,y,s*0.22,"#c9486f"); }
+  else if (tree.id === "willow") oval(x,y,s*1.3,s*0.3,col,1.57+Math.sin(time*1.5+i)*0.25);
+  else if (tree.id === "rowan") { c.save(); c.translate(x,y); c.rotate(a); line([[-s,0],[s,0]],col,1); for (let k = -1; k <= 1; k++) { oval(k*s*0.6,-s*0.34,s*0.26,s*0.45,col,0.5); oval(k*s*0.6,s*0.34,s*0.26,s*0.45,col,-0.5); } c.restore(); }
+  else if (tree.id === "magic") { c.save(); c.translate(x,y); c.rotate(a); starShape(s*(0.8+Math.sin(time*2.5+i)*0.25),col); c.restore(); }
+  else { // заострённый лист с прожилкой
+    c.save(); c.translate(x,y); c.rotate(a); c.fillStyle = col; c.beginPath(); c.moveTo(-s,0);
+    c.quadraticCurveTo(0,-s, s*1.2,0); c.quadraticCurveTo(0,s, -s,0); c.fill();
+    line([[-s*0.7,0],[s*0.6,0]], "#ffffff40", 0.8); c.restore(); }
+}
+const shade = (hex,k) => "#" + [1,3,5].map(i => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i,i+2),16)*k))).toString(16).padStart(2,"0")).join("");
+let shownH = 0; // высота на экране плавно догоняет настоящую
+const targetH = () => { const max = Math.max(60, G - 78); return max * (0.5 + 0.5*Math.sqrt(Math.min(1, growth()/420))); };
+const treeH = () => shownH || targetH();
+// пятна кроны: смещение в долях высоты, высота и радиус
+const SHAPES = {
+  apple:{trunk:1.1, lean:0.03, clumps:[[0,.75,.2],[-.22,.64,.16],[.22,.66,.16],[0,.58,.15],[-.12,.85,.14],[.15,.83,.14],[-.35,.54,.11],[.36,.56,.11],[.01,.93,.11],[-.27,.77,.11],[.29,.76,.11]]},
+  rowan:{trunk:0.8, lean:-0.03, clumps:[[0,.84,.14],[-.17,.68,.13],[.18,.72,.13],[0,.64,.12],[-.09,.93,.11],[.12,.91,.1],[-.25,.54,.11],[.26,.58,.11],[-.22,.81,.09],[.27,.84,.09],[.03,.76,.12]]},
+  willow:{trunk:1.2, lean:0.05, clumps:[[0,.86,.16],[-.21,.78,.14],[.21,.79,.14],[0,.72,.14],[-.36,.66,.11],[.37,.68,.11],[-.11,.93,.12],[.13,.93,.12],[-.27,.86,.09],[.29,.86,.09],[0,.62,.11]]},
+  baobab:{trunk:2.7, lean:0, clumps:[[0,.92,.13],[-.24,.86,.12],[.24,.87,.12],[-.12,.99,.09],[-.42,.77,.09],[.43,.78,.09],[.13,.99,.09],[0,.8,.1],[-.31,.96,.07],[.33,.96,.07],[0,1.04,.07]]},
+  magic:{trunk:0.95, lean:0.06, clumps:[[.02,.82,.17],[-.23,.7,.14],[.25,.68,.14],[-.06,.96,.11],[-.36,.86,.1],[.34,.89,.11],[-.34,.53,.09],[.39,.51,.09],[.1,.6,.11],[-.14,.56,.08],[.15,1.02,.07]]},
+  oak:{trunk:1.25, lean:0, clumps:[[0,.8,.2],[-.23,.67,.17],[.23,.67,.17],[0,.6,.17],[-.13,.87,.14],[.15,.86,.14],[-.4,.53,.13],[.4,.53,.13],[-.31,.77,.12],[.31,.77,.12],[0,.94,.11]]},
+  birch:{trunk:0.62, lean:0.02, clumps:[[0,.9,.11],[-.09,.77,.11],[.1,.73,.11],[0,.66,.11],[-.13,.62,.09],[.13,.56,.09],[.04,1.0,.08],[-.05,.85,.09],[.09,.86,.08],[-.1,.5,.08],[.02,.55,.08]]},
+  maple:{trunk:0.95, lean:0, clumps:[[0,.74,.23],[-.19,.63,.17],[.19,.63,.17],[0,.93,.13],[-.15,.83,.15],[.15,.83,.15],[-.27,.73,.11],[.27,.73,.11],[0,.56,.13]]},
+  sakura:{trunk:1.0, lean:-0.09, clumps:[[-.02,.8,.17],[-.24,.68,.15],[.24,.72,.16],[.02,.9,.13],[-.43,.58,.12],[.43,.6,.12],[-.17,.84,.12],[.17,.6,.11],[-.29,.5,.09],[.33,.84,.09],[-.09,.64,.11]]}
+};
+const fruitSpots = x => { const h = treeH(); return [[-0.22,0.62],[0.2,0.7],[-0.05,0.86],[0.25,0.55],[-0.3,0.52]].map(p => [x + p[0]*h, G - p[1]*h]); };
+function weather(){
+  const se = season(); if (se === 2) return;
+  for (let i = 0; i < (se === 0 ? 45 : 16); i++) {
+    const x = (rnd(i+200)*W + Math.sin(time+i)*14 + W) % W, y = (rnd(i+300)*H + time*(18+rnd(i)*22)) % G;
+    if (se === 0) circle(x, y, 1.5+rnd(i)*2, "#fff");
+    else oval(x, y, 4, 2.5, se === 1 ? "#ffc4d6" : "#d9801f", time*2+i);
+  }
+}
+function life(x){
+  if (fruitsReady()) for (const [fx,fy] of fruitSpots(x)) { const z = Math.max(0.65, Math.min(1, treeH()/230)); circle(fx, fy, (12+Math.sin(time*3)*2)*z, "#fff8"); emoji(FRUIT_SPRITE[S.tree], fx, fy, 20*z); }
+  const h = harmony(), place = [[0.3,-100],[0.93,-8],[0.59,-9],[0.18,-9],[0.85,-10],[0.07,-17]];
+  GUESTS.forEach(([need,ico],i) => { if (h < need) return;
+    const fly = i === 0; emoji(ico, W*place[i][0] + (fly ? Math.sin(time)*30 : 0), G + place[i][1] + Math.sin(time*(fly?3:2)+i)*(fly?14:1), [22,19,28,26,32,40][i]); });
+  if (pest) { const p = pestPos(); circle(p[0], p[1], 19+Math.sin(time*8)*3, "#ff5a3c66"); emoji("🐛", p[0], p[1], 28); }
+}
+const pestPos = () => [W*0.5 + pest.side*(14 + Math.sin(time*6)*3), G - 12 - Math.min(1, pest.age/20)*treeH()*0.5];
+
+function tree(x){
+  const t = TREES.find(v => v.id === S.tree);
+  if (!sprouted()) { // семя просыпается
+    oval(x, G+9, 11, 8+Math.sin(time*2)*0.6, "#c58b4a", -0.4); line([[x-3,G+4],[x+4,G+12]], "#8d5f2c", 2);
+    if (lv("roots") >= 3) line([[x,G+3],[x+2,G-9]], "#8fc957", 4);
+    return;
+  }
+  const g = growth(), k = Math.min(1, Math.sqrt(g/420));
+  const height = treeH(), sway = Math.sin(time*1.3)*(1.5+k*2) + Math.sin(time*40)*shake*4;
+  if (g < 12) { // росток
+    const h = Math.min(height, 52 + g*5);
+    line([[x,G],[x+sway*0.5,G-h*0.6],[x+sway,G-h]], "#6fae3c", 7);
+    leaf(x+sway-19, G-h-4, 21, 1, t); leaf(x+sway+19, G-h-8, 21, 2, t);
+    if (g > 3) { leaf(x+15, G-h*0.55, 15, 0, t); leaf(x-14, G-h*0.38, 13, 1, t); }
+    return;
+  }
+  const shape = SHAPES[t.id], tw = (9 + k*28) * (shape ? shape.trunk : 1), top = [x+sway+(shape ? shape.lean*height : 0), G-height*0.8];
+  oval(x, G+2, Math.min(W*0.34, 24+height*0.36), 8, "#0000002e");
+  if (t.id === "pine") { // высокий рыжий ствол и плоские ярусы хвои
+    const top2 = [x+sway, G-height*0.93];
+    line([[x,G],[x+sway*0.4,G-height*0.55],top2], shade(t.trunk,0.8), tw*0.85); line([[x-tw*0.18,G],[x+sway*0.4-tw*0.15,G-height*0.55],top2], t.trunk, tw*0.4);
+    const pads = [[0,.97,.15],[-.2,.82,.16],[.21,.76,.17],[-.23,.62,.15],[.19,.56,.13],[0,.87,.19],[0,.68,.16]].slice(0, 3+Math.floor(k*5));
+    pads.forEach((q,i) => { const px = x+q[0]*height+sway*q[1], py = G-q[1]*height, w = q[2]*height;
+      line([[x+sway*0.4*q[1],py+w*0.35],[px,py]], shade(t.trunk,0.75), Math.max(2,tw*0.2));
+      oval(px+2,py+4,w,w*0.42,shade(t.leaves[0],0.8)); oval(px,py,w,w*0.4,t.leaves[0]); oval(px-w*0.15,py-w*0.12,w*0.65,w*0.25,t.leaves[1]);
+      for (let j = 0; j < 22; j++) { const a = j*0.286, nx = px+Math.cos(a)*w*0.92, ny = py+Math.sin(a)*w*0.34; line([[nx,ny],[nx+Math.cos(a)*6,ny+Math.sin(a)*5]], t.leaves[j%3], 1.6); }
+      if (season() === 0) oval(px,py-w*0.3,w*0.7,w*0.11,"#f4faffee"); });
+    return;
+  }
+  if (t.id === "palm") { // изогнутый ствол с кольцами и веер листьев
+    const hx = x+height*0.13+sway, hy = G-height*0.86, at = q => [(1-q)*(1-q)*x + 2*(1-q)*q*(x-height*0.04) + q*q*hx, (1-q)*(1-q)*G + 2*(1-q)*q*(G-height*0.5) + q*q*hy];
+    for (let i = 0; i < 16; i++) { const a = at(i/16), b = at((i+1)/16), w = tw*(1.05-i*0.035); line([a,b], i%2 ? t.trunk : shade(t.trunk,0.82), w); line([[a[0]-w/2,a[1]],[a[0]+w/2,a[1]]], shade(t.trunk,0.62), 1.5); }
+    const n = 5 + Math.floor(k*4), len = height*0.4;
+    for (let i = 0; i < n; i++) { const a = -3.45 + i*(3.75/(n-1)), ex = hx+Math.cos(a)*len*0.95+Math.sin(time*1.4+i)*3, ey = hy+Math.sin(a)*len*0.45+len*0.3;
+      const mx = hx+Math.cos(a)*len*0.6, my = hy+Math.sin(a)*len*0.6-len*0.1, col = t.leaves[i%3];
+      const pt = q => [(1-q)*(1-q)*hx + 2*(1-q)*q*mx + q*q*ex, (1-q)*(1-q)*hy + 2*(1-q)*q*my + q*q*ey];
+      for (let j = 1; j <= 11; j++) { const u = pt(j/11), v = pt((j-1)/11), L = len*0.17*(1-j/14); line([u,[u[0]-(u[1]-v[1])*0.3-L*0.25,u[1]+L]], col, 3); line([u,[u[0]+(u[1]-v[1])*0.3+L*0.25,u[1]+L*0.8]], col, 3); line([v,u], shade(col,0.7), 2.5); } }
+    circle(hx,hy,tw*0.45,shade(t.trunk,0.7));
+    return;
+  }
+  if (t.id === "spruce") {
+    line([[x,G],[x,G-height*0.45]], t.trunk, tw);
+    const tiers = 3 + Math.floor(k*5), base = height*0.14;
+    for (let i = 0; i < tiers; i++) {
+      const p = i/tiers, y = G - base - p*(height-base), w = Math.min(W*0.4, height*0.36)*(1-p*0.75), h = (height-base)/tiers*1.9;
+      c.fillStyle = t.leaves[i%3]; c.beginPath(); c.moveTo(x-w+sway*p, y); c.quadraticCurveTo(x+sway*p, y+10, x+w+sway*p, y);
+      const peak = Math.max(G-height-8, y-h);
+      c.lineTo(x+sway*(p+0.2), peak); c.fill();
+      c.fillStyle = "#00000026"; c.beginPath(); c.moveTo(x+sway*(p+0.2), peak); c.lineTo(x+w+sway*p, y); c.quadraticCurveTo(x+w*0.4, y+6, x+sway*p, y+5); c.fill();
+      for (let j = -4; j <= 4; j++) line([[x+sway*p+j*w/5, y-2], [x+sway*p+j*w/4.6, y+5]], shade(t.leaves[i%3], 1.25), 1.5);
+      if (season() === 0) line([[x+sway*(p+0.2), peak+2], [x-w*0.45+sway*p, y-(y-peak)*0.4]], "#f4faff", 3);
+    }
+    return;
+  }
+  // ствол и ветви: тёмная сторона справа, светлая слева
+  const bark = c.createLinearGradient(x-tw,0,x+tw,0);
+  bark.addColorStop(0, shade(t.trunk,1.2)); bark.addColorStop(0.45, t.trunk); bark.addColorStop(1, shade(t.trunk,0.68));
+  c.fillStyle = bark; c.beginPath(); c.moveTo(x-tw*1.15,G+3); c.quadraticCurveTo(x-tw*0.4,G-height*0.1,top[0]-tw*0.18,G-height*0.72);
+  c.lineTo(top[0]+tw*0.18,G-height*0.72); c.quadraticCurveTo(x+tw*0.4,G-height*0.1,x+tw*1.15,G+3); c.quadraticCurveTo(x,G-4,x-tw*1.15,G+3); c.fill();
+  // ветви тянутся к пятнам кроны
+  const wide = Math.min(1, W*0.34/(height*0.45)), count = Math.min(shape.clumps.length, 4 + Math.floor(k*9));
+  const clumps = shape.clumps.slice(0, count).map(q => [x + q[0]*height*wide + sway*q[1], G - q[1]*height, q[2]*height*(1.12 - 0.12*count/11)]);
+  clumps.forEach((p,i) => { const q = shape.clumps[i], from = G - height*Math.max(0.26, q[1]-0.34), bx = x + (p[0]-x)*0.45;
+    line([[x+shape.lean*height*0.4, from],[bx, (from+p[1])/2 - height*0.03],[p[0],p[1]]], shade(t.trunk, p[0] > x ? 0.8 : 1), Math.max(2, tw*0.22)); });
+  line([[x+sway*0.4,G-height*0.62],top], t.trunk, Math.max(2,tw*0.32));
+  if (t.id === "birch") for (let i = 0; i < 9; i++) { const y = G - 8 - i*height*0.075; line([[x-tw*(i%2?0.3:-0.05),y],[x+tw*(i%2?0:0.32),y]], "#2f2a26", 2.5); }
+  else for (let i = 0; i < 6; i++) { const bx = x + (i/5-0.5)*tw*0.9; line([[bx,G-4-rnd(i)*height*0.08],[x+(i/5-0.5)*tw*0.45+sway*0.2,G-height*(0.18+rnd(i+9)*0.22)]], shade(t.trunk,0.72), 1.4); }
+  // крона: тень, объём, блик, затем отдельные листья
+  const autumn = season() === 3 && !EVERGREEN.includes(t.id), base = autumn ? "#c4761f" : t.leaves[0], mid = autumn ? "#dc9a28" : t.leaves[1];
+  const per = Math.floor(16 + k*22);
+  const puff = (px,py,pr,col) => { for (let i = 0; i < 7; i++) circle(px+Math.cos(i*0.9)*pr*0.55, py+Math.sin(i*0.9)*pr*0.42, pr*0.52, col); circle(px,py,pr*0.7,col); };
+  clumps.forEach(p => puff(p[0]+3, p[1]+7, p[2], shade(base,0.72)));
+  clumps.forEach(p => puff(p[0], p[1], p[2]*0.92, base));
+  clumps.forEach(p => puff(p[0]-p[2]*0.18, p[1]-p[2]*0.22, p[2]*0.58, mid));
+  clumps.forEach((p,j) => { for (let i = 0; i < per; i++) { const q = j*100+i, a = rnd(q)*6.28, d = Math.sqrt(rnd(q+1))*p[2]*1.08;
+    leaf(p[0]+Math.cos(a)*d, p[1]+Math.sin(a)*d*0.8, 5+k*3, q, t); } });
+  if (t.id === "birch") clumps.forEach((p,j) => { for (let i = 0; i < 4; i++) { // свисающие веточки
+    const sx = p[0] + (i-1.5)*p[2]*0.5, sy = p[1]+p[2]*0.4, len = p[2]*(0.8+rnd(j*7+i)*1.1), end = sx + Math.sin(time*1.4+i+j)*4;
+    line([[sx,sy],[end,sy+len]], shade(base,0.85), 1.2); for (let n = 1; n <= 4; n++) leaf(sx+(end-sx)*n/4 + (n%2?3:-3), sy+len*n/4, 4+k*2, j*31+i*5+n, t); } });
+  if (t.id === "willow") clumps.forEach((p,j) => { for (let i = 0; i < 5; i++) { // длинные плети до самой земли
+    const sx = p[0] + (i-2)*p[2]*0.42, sy = p[1]+p[2]*0.2, len = Math.min(G-6-sy, height*(0.18+rnd(j*9+i)*0.3)), end = sx + Math.sin(time*1.2+i+j)*7;
+    line([[sx,sy],[(sx+end)/2,sy+len*0.5],[end,sy+len]], shade(base,0.9), 1.2); for (let n = 1; n <= 7; n++) leaf(sx+(end-sx)*n/7 + (n%2?3:-3), sy+len*n/7, 4+k*2.5, j*31+i*7+n, t); } });
+  if (t.id === "rowan" || t.id === "apple") clumps.forEach((p,j) => { if (j%2 && season() >= 2) emoji(t.id, p[0]+(rnd(j)-0.5)*p[2], p[1]+p[2]*0.35, 9+k*7); });
+  if (t.id === "magic") { clumps.forEach((p,j) => circle(p[0], p[1], p[2]*1.25+Math.sin(time*2+j)*3, t.leaves[j%3]+"2b"));
+    for (let i = 0; i < 22; i++) { const q = (time*0.14+rnd(i+3000))%1; circle(x+(rnd(i+3100)-0.5)*height*0.85+Math.sin(time+i)*8, G-q*height*1.05, 1.8, ["#fff7a8","#b7f5ff","#ffc7f0"][i%3]); } }
+  if (season() === 0) clumps.forEach(p => { const r = p[2]; for (let i = -2; i <= 2; i++) oval(p[0]+i*r*0.24, p[1]-r*0.72+Math.abs(i)*r*0.09, r*0.17, r*0.09, "#f4faffee"); });
+}
+
+/* Предметы в саду: вид меняется каждые 10 уровней */
+function waterItem(x){
+  const l = lv("water"); if (!l) return;
+  const t = tierOf(l), bx = W*0.19, drop = (px,py,len) => { for (let i = 0; i < 5; i++) { const p = (time*1.6+i/5)%1; circle(px+p*len*0.6, py+p*p*len, 2.5, "#3d9fe0"); } };
+  if (t === 0) { rect(bx-14,G-18,28,18,"#9a6b40"); rect(bx-13,G-40,24,21,"#4aa3a0",6); line([[bx+9,G-28],[bx+29,G-43]],"#3a8683",5);
+    line([[bx-12,G-37],[bx-22,G-31],[bx-12,G-23]],"#3a8683",3); drop(bx+30,G-43,32); }
+  if (t === 1) { line([[0,G-4],[bx-20,G-9],[bx-6,G-3],[bx,G-14]],"#2f8f4e",6); circle(bx,G-17,7,"#e8b23a");
+    for (let i = -1; i <= 1; i += 2) for (let j = 0; j < 5; j++) { const p = (time+j/5)%1; circle(bx+i*p*34, G-20-Math.sin(p*3.14)*30, 2.5, "#3d9fe0"); } }
+  if (t === 2) { line([[0,G-22],[W*0.44,G-22]],"#2f3a40",6); for (let x = 18; x < W*0.44; x += 26) { line([[x,G-19],[x,G-4]],"#2f3a4088",1); circle(x, G-19+((time*30+x)%17), 3, "#3d9fe0"); } }
+  if (t === 3) { line([[bx,G],[bx,G-48]],"#7b8790",6); const a = time*5, dx = Math.cos(a)*22; line([[bx-dx,G-50],[bx+dx,G-50]],"#e8b23a",5);
+    for (let i = 0; i < 12; i++) { const p = (time+i/12)%1, s = i%2?1:-1; circle(bx+s*p*46, G-50-p*26+p*p*75, 2.5, "#3d9fe0"); } }
+  if (t === 4) { line([[bx-22,G],[bx-12,G-55]],"#6b4a2e",5); line([[bx+22,G],[bx+12,G-55]],"#6b4a2e",5); rect(bx-22,G-92,44,40,"#b5754a",7);
+    c.fillStyle = "#8d4a33"; c.beginPath(); c.moveTo(bx-28,G-90); c.lineTo(bx,G-112); c.lineTo(bx+28,G-90); c.fill(); line([[bx+22,G-60],[bx+40,G-60]],"#7b8790",5); drop(bx+40,G-58,55); }
+  if (t === 5) { const cx = W*0.5+Math.sin(time*0.5)*W*0.2;
+    for (let i = 0; i < 14; i++) { const p = (time*0.8+rnd(i))%1; line([[cx-45+rnd(i+2)*90, 62+p*(G-70)],[cx-47+rnd(i+2)*90, 70+p*(G-70)]],"#3d9fe0",2); }
+    circle(cx-25,52,18,"#dbe9f5"); circle(cx,43,25,"#eef5fc"); circle(cx+27,52,17,"#dbe9f5"); emoji("◡̈", cx, 50, 16); }
+}
+function fertItem(){
+  const l = lv("fert"); if (!l) return;
+  const t = tierOf(l), x = W*0.78;
+  if (t === 0) { rect(x-13,G-28,26,28,"#c9a86a",8); rect(x-6,G-33,12,7,"#a8864a"); emoji("🌿",x,G-13,15); }
+  if (t === 1) { rect(x-20,G-26,40,26,"#8a5a32"); for (let i = 1; i < 3; i++) line([[x-20,G-i*9],[x+20,G-i*9]],"#5e3b1f",2); oval(x,G-27,17,7,"#3d2a1a"); emoji("🍂",x,G-30,13); }
+  if (t === 2) { rect(x-20,G-27,40,18,"#c8532f",5); oval(x,G-28,17,8,"#3d2a1a"); line([[x+18,G-22],[x+32,G-32]],"#5a3b28",4); circle(x-9,G-6,7,"#333"); line([[x+12,G-10],[x+16,G]],"#333",4); }
+  if (t === 3) { rect(x-18,G-42,36,38,"#3f7a5c",14); line([[x-18,G-30],[x+18,G-30]],"#2b5741",4); line([[x-18,G-16],[x+18,G-16]],"#2b5741",4); emoji("♻️",x,G-23,14); }
+  if (t >= 4) { rect(x-27,G-34,54,34,"#cfefffcc"); c.fillStyle = "#e9fbffdd"; c.beginPath(); c.moveTo(x-31,G-34); c.lineTo(x,G-55); c.lineTo(x+31,G-34); c.fill();
+    line([[x,G-52],[x,G]],"#6d97a8",2); line([[x-27,G-34],[x+27,G-34]],"#6d97a8",2); emoji(t === 5 ? "🧪" : "🌱",x-13,G-13,16); emoji(t === 5 ? "🔬" : "🌷",x+13,G-13,16); }
+}
+function beeItem(){
+  const l = lv("bees"); if (!l) return;
+  const t = tierOf(l), count = [1,1,2,3,4,3][t];
+  for (let i = 0; i < count; i++) {
+    const x = W*0.92 - i*21, y = G - 4 - (i%2)*3, gold = t === 5;
+    if (t === 0) { oval(x,y-17,12,17,"#c4903c"); for (let k = 0; k < 3; k++) line([[x-10,y-10-k*8],[x+10,y-10-k*8]],"#8b611f",2); }
+    else for (let k = 0; k < (t >= 2 ? 3 : 2); k++) rect(x-10, y-12-k*12, 20, 11, gold ? "#f5c518" : ["#e9b44c","#8fc1d4","#e98c72","#a9c77a"][i%4]);
+    circle(x, y-7, 3, "#3b2a14");
+  }
+  if (season() !== 0) for (let i = 0; i < Math.min(9, 2+Math.floor(l/4)); i++)
+    emoji("🐝", W*0.5 + Math.cos(time*(0.6+rnd(i))+i*2)*W*0.36, G*0.55 + Math.sin(time*(1.1+rnd(i+4))+i)*G*0.22, 13);
+}
+function birdItem(x){
+  const l = lv("birds"); if (!l) return;
+  const t = tierOf(l), g = growth(), h = treeH();
+  const y = G - Math.max(22, h*0.4), bx = g < 40 ? W*0.66 : x;
+  if (g < 40) line([[bx,G],[bx,y]],"#6b4a2e",4);
+  if (t === 0) { oval(bx,y,15,7,"#9b7440"); emoji("🐣",bx,y-7,15); }
+  if (t >= 1 && t <= 3) { const tall = t === 3 ? 42 : 26; rect(bx-12,y-tall+10,24,tall,"#d39a5b"); c.fillStyle = "#a8432f"; c.beginPath(); c.moveTo(bx-17,y-tall+12); c.lineTo(bx,y-tall-5); c.lineTo(bx+17,y-tall+12); c.fill();
+    circle(bx,y-tall+19,5,"#3b2a14"); if (t === 3) circle(bx,y-2,5,"#3b2a14"); if (t >= 2) { rect(bx+15,y+4,20,6,"#8a5a32"); emoji("🐦",bx+25,y-3,13); } }
+  if (t === 4) { oval(bx,y,13,18,"#2b1a10"); emoji("🦉",bx,y,21); }
+  if (t === 5) { circle(bx,y,19+Math.sin(time*4)*3,"#ffcc3366"); emoji("🦚",bx,y,27); }
+  for (let i = 0; i < Math.min(3, 1+t); i++) emoji("🐦", (time*(24+i*9) + i*140) % (W+60) - 30, 90 + i*30 + Math.sin(time*3+i)*8, 14);
+}
+
+function fireflies(){
+  if (phase() !== "night" || season() === 0) return;
+  for (let i = 0; i < 14; i++) { const x = rnd(i+900)*W + Math.sin(time*0.7+i)*24, y = G - 15 - rnd(i+950)*G*0.45 + Math.cos(time+i*2)*14;
+    circle(x,y,6,"#fff48a22"); circle(x,y,1.8,`rgba(255,244,138,${0.5+0.5*Math.sin(time*3+i)})`); }
+}
+function decorOne(id){ // украшения заднего ряда
+  if (id === "flag") { const px = W*0.68; line([[px,G],[px,G-62]],"#6b4a2e",3); c.fillStyle = "#e2574c"; c.beginPath(); c.moveTo(px,G-62);
+    c.quadraticCurveTo(px-18,G-60+Math.sin(time*4)*5,px-32,G-52); c.lineTo(px,G-44); c.fill(); }
+  if (id === "fountain") { const px = W*0.31; oval(px,G-4,26,7,"#9a958c"); oval(px,G-7,21,4,"#4aa8e0"); rect(px-4,G-28,8,21,"#aca79e"); oval(px,G-28,12,4,"#9a958c");
+    for (let i = 0; i < 10; i++) { const p = (time+i/10)%1, sd = i%2?1:-1; circle(px+sd*p*20, G-30-Math.sin(p*3.14)*18+p*p*22, 1.8, "#8fd0f5"); } }
+}
+function decor(x){
+  const on = id => S.decor[id], h = treeH(), big = sprouted() && growth() >= 40;
+  if (on("gnome")) { const px = W*0.26; oval(px,G-8,8,9,"#3f6fb5"); circle(px,G-20,6,"#f0c9a0"); oval(px,G-14,6,6,"#f4f1e8"); eye(px-2,G-22,1.1); eye(px+3,G-22,1.1);
+    poly([[px-8,G-23],[px+2,G-42],[px+8,G-23]],"#d6412f"); }
+  if (on("cat")) emoji("🐈", W*0.73 + Math.sin(time*0.4)*10, G-11, 30);
+  if (on("kite")) { const px = W*0.24 + Math.sin(time*0.9)*16, py = G*0.34 + Math.cos(time*1.3)*9;
+    line([[px,py+16],[px+10,py+50],[W*0.34,G-12]],"#ffffff99",1);
+    c.fillStyle = "#f2b541"; c.beginPath(); c.moveTo(px,py-18); c.lineTo(px+13,py); c.lineTo(px,py+16); c.lineTo(px-13,py); c.fill(); line([[px,py-18],[px,py+16]],"#b57a1c",1.5); }
+  if (on("swing") && big) { const px = x - h*0.27, top = G-h*0.45, a = Math.sin(time*1.8)*0.25, len = Math.max(18, h*0.45-12);
+    const ex = px+Math.sin(a)*len, ey = top+Math.cos(a)*len; line([[px-8,top],[ex-8,ey]],"#d9c9a0",1.5); line([[px+8,top],[ex+8,ey]],"#d9c9a0",1.5); rect(ex-12,ey,24,5,"#a96f3d"); }
+  if (on("lights") && big) for (let i = 0; i < 11; i++) { const px = x + (i/10-0.5)*h*0.72, py = G - h*0.62 + Math.sin(i/10*3.14)*h*0.1;
+    const col = ["#ff7b7b","#ffd86b","#7fd8ff","#b69cff"][i%4]; circle(px,py,7+Math.sin(time*3+i)*2,col+"44"); circle(px,py,3,col); }
+  if (on("star") && sprouted()) emoji("⭐", x, Math.max(48, G-h-18), 24+Math.sin(time*3)*3);
+}
+function weatherFx(){
+  const w = weatherNow();
+  if (w === "rain") for (let i = 0; i < 60; i++) { const px = (rnd(i+1000)*W + time*20) % W, py = (rnd(i+1100)*G + time*(260+rnd(i)*90)) % G; line([[px,py],[px-2,py+9]],"#cfe8ffaa",1.3); }
+  if (w === "wind") for (let i = 0; i < 9; i++) { const px = (rnd(i+1200)*W + time*(150+i*9)) % (W+60) - 30, py = 70 + rnd(i+1300)*(G-90);
+    line([[px,py],[px+22,py-2]],"#ffffff77",1.5); oval(px+26,py+Math.sin(time*5+i)*4,4,2.5,season() === 3 ? "#d9801f" : "#8fc95a",time*6+i); }
+  if (w === "blizzard") for (let i = 0; i < 60; i++) circle((rnd(i+1400)*W + time*(90+i))%W, (rnd(i+1500)*G + time*(50+rnd(i)*40))%G, 1+rnd(i)*2, "#fff");
+  if (w === "drought") { c.fillStyle = "#ff9a3c22"; c.fillRect(0,0,W,G); }
+  if (w === "clear" && phase() === "day" && gameDay() > 0 && weatherOn(gameDay()-1) === "rain") // радуга после дождя
+    ["#e8655a","#f2a93b","#f4df4e","#6fbf5b","#54a6d9","#8a72c9"].forEach((col,i) => { c.strokeStyle = col+"88"; c.lineWidth = 5; c.beginPath(); c.arc(W*0.45, G, W*0.46 - i*5, Math.PI, 0); c.stroke(); });
+  if (starNight()) { const [px,py] = starPos(); line([[px,py],[px+38,py-13]],"#fff7c066",4); line([[px,py],[px+18,py-6]],"#fff7c0",3); emoji("🌟",px,py,20); }
+}
+function bloomFx(x){
+  if (!blooming()) return;
+  const h = treeH();
+  for (let i = 0; i < 26; i++) { const a = rnd(i+1600)*6.28, d = Math.sqrt(rnd(i+1700));
+    const px = x + Math.cos(a)*d*h*0.34, py = G - h*0.72 + Math.sin(a)*d*h*0.26;
+    const z = Math.min(1, h/230); for (let k = 0; k < 5; k++) circle(px+Math.cos(k*1.256)*3.2*z, py+Math.sin(k*1.256)*3.2*z, 2.6*z, "#fff"); circle(px,py,2*z,"#ffcc33"); }
+}
+const BACK = 28; // задний ряд стоит выше по лужайке и мельче
+function back(px, fn, k=0.78){ c.save(); c.translate(px, G-BACK); c.scale(k,k); c.translate(-px,-G); fn(); c.restore(); }
+function lawn(){
+  const col = S.place === "desert" ? ["#d9a85c","#ecc57c"] : S.place === "sea" ? ["#e3c78e","#f2dcaa"] : [["#e3eef7","#f7fbfe"],["#6aa840","#86c454"],["#5f9e38","#78b648"],["#a9822f","#c9a044"]][season()];
+  const g = c.createLinearGradient(0,G-40,0,G); g.addColorStop(0,col[0]); g.addColorStop(1,col[1]);
+  c.fillStyle = g; c.beginPath(); c.moveTo(0,G);
+  for (let x = 0; x <= W+10; x += 10) c.lineTo(x, G-38+Math.sin(x/47)*3);
+  c.lineTo(W,G); c.fill();
+}
+const isNewYear = () => holiday() === "ny";
+const BULBS = ["#ff5f5f","#ffd23f","#4fd6ff","#8dff7a","#d38bff"];
+const bulb = (x,y,i,r=3) => { const col = BULBS[i%5], lit = Math.sin(time*4+i*1.7) > -0.3; if (lit) circle(x,y,r*2.4,col+"40"); circle(x,y,r,lit ? col : col+"99"); };
+function garland(y){
+  for (let a = 0, i = 0; a < W; a += 78) { const pts = [];
+    for (let j = 0; j <= 6; j++) pts.push([a+j*13, y+Math.sin(j/6*Math.PI)*12]);
+    line(pts,"#2f4a35",1.5); pts.slice(0,6).forEach(p => bulb(p[0],p[1]+3,i++)); }
+}
+function newYearTree(x){
+  const h = treeH();
+  if (!sprouted()) return;
+  if (growth() < 12) { for (let i = 0; i < 5; i++) bulb(x+(i%2?9:-9), G-14-i*11, i); return; }
+  for (let i = 0; i < 46; i++) { const q = i/46; bulb(x + Math.sin(q*19)*h*0.32*(1-q*0.65), G - h*(0.3+0.65*q), i, 2.6); }
+  for (let i = 0; i < 9; i++) { const px = x + (rnd(i+2000)-0.5)*h*0.6, py = G - h*(0.52+rnd(i+2100)*0.38), col = ["#e2412f","#f2b541","#3f8fd8","#b56be0"][i%4];
+    line([[px,py-9],[px,py-5]],"#d9c9a0",1.2); circle(px,py,6,col); circle(px-2,py-2,1.8,"#ffffffaa"); }
+  if (!S.decor.star) emoji("⭐", x, Math.max(52, G-h*1.04), 28);
+}
+function snowman(){
+  const x = W*0.6;
+  circle(x,G-13,14,"#f4faff"); circle(x,G-34,10,"#f4faff"); circle(x,G-50,7.5,"#fff");
+  eye(x-3,G-52,1.4); eye(x+3,G-52,1.4); poly([[x,G-50],[x+11,G-48],[x,G-47]],"#f28a2a");
+  rect(x-9,G-44,18,5,"#e2412f",2); rect(x+3,G-42,5,12,"#e2412f",2); rect(x-7,G-64,14,9,"#2b3a44",2); rect(x-10,G-57,20,3,"#2b3a44",1);
+  line([[x-9,G-35],[x-22,G-45]],"#6b4a2e",2.5); line([[x+9,G-35],[x+22,G-44]],"#6b4a2e",2.5);
+}
+function gifts(x){
+  [[-46,22,"#d6412f","#ffd23f"],[34,18,"#3f8fd8","#fff"],[54,13,"#4a9a4f","#ff7b9c"]].forEach(([dx,w,col,rib]) => {
+    rect(x+dx,G-w+3,w,w,col,3); rect(x+dx+w/2-2,G-w+3,4,w,rib,1); rect(x+dx-1,G-w+2,w+2,4,col,1);
+    oval(x+dx+w/2-4,G-w,4,2.5,rib,0.5); oval(x+dx+w/2+4,G-w,4,2.5,rib,-0.5); });
+}
+function fireworks(){
+  if (phase() !== "night") return;
+  for (let k = 0; k < 2; k++) { const t = time/2.6 + k*0.5, n = Math.floor(t), q = t-n, x = W*(0.18+rnd(n*3+k)*0.68), y = 80+rnd(n*5+k)*G*0.25;
+    c.globalAlpha = 1-q; for (let i = 0; i < 16; i++) circle(x+Math.cos(i*0.393)*q*52, y+Math.sin(i*0.393)*q*52+q*q*18, 2.2, BULBS[(n+k)%5]); c.globalAlpha = 1; }
+}
+function drawBasket(x){
+  if (!basket) return;
+  const px = x + treeH()*0.2; c.globalAlpha = Math.min(1, basket*2);
+  c.strokeStyle = "#8a5a32"; c.lineWidth = 3; c.beginPath(); c.arc(px,G-18,17,Math.PI,0); c.stroke();
+  poly([[px-22,G-18],[px+22,G-18],[px+15,G+4],[px-15,G+4]],"#b57a45"); line([[px-20,G-11],[px+20,G-11]],"#8a5a32",2); line([[px-17,G-4],[px+17,G-4]],"#8a5a32",2);
+  c.globalAlpha = 1;
+}
+function particles(){
+  for (const q of parts) { c.globalAlpha = Math.min(1, q.life*3);
+    if (q.fruit) emoji(q.fruit, q.x, q.y, 20); else oval(q.x, q.y, 5, 3, q.col, q.rot); }
+  c.globalAlpha = 1;
+}
+function backdrop(night){ // фон выбранного места
+  if (S.place === "mountains") {
+    [[0.16,0.62,150],[0.52,0.5,190],[0.86,0.66,140]].forEach(([px,py,w],i) => { const x = W*px, y = G*py;
+      poly([[x-w,G],[x,y],[x+w,G]], night ? ["#3b4f7a","#465b8a","#384a72"][i] : ["#8fa3bf","#a3b6cf","#8597b4"][i]);
+      poly([[x,y],[x+w,G],[x+w*0.3,G]], "#00000018"); poly([[x-w*0.24,y+(G-y)*0.24],[x,y],[x+w*0.24,y+(G-y)*0.24],[x+w*0.08,y+(G-y)*0.18],[x-w*0.05,y+(G-y)*0.27]], "#f4f9ff"); });
+    for (let i = 0; i < 18; i++) { const x = rnd(i+40)*W, s = 10+rnd(i+41)*14; poly([[x-s*0.5,G-30],[x,G-30-s*1.8],[x+s*0.5,G-30]], night ? "#1d3a40" : "#3f6f52"); }
+  } else if (S.place === "sea") {
+    const top = G-108, g = c.createLinearGradient(0,top,0,G); g.addColorStop(0, night ? "#1a3560" : "#2f8fc9"); g.addColorStop(1, night ? "#2a5578" : "#7fd0dc"); c.fillStyle = g; c.fillRect(0,top,W,G-top);
+    for (let r = 0; r < 6; r++) for (let x = -40; x < W; x += 62) { const px = x + (r*31) % 62 + Math.sin(time+r)*8, py = top+9+r*11; line([[px,py],[px+9,py-3],[px+18,py]], "#ffffff66", 1.5); }
+    const bx = (time*5) % (W+80) - 40; poly([[bx-16,top+12],[bx+16,top+12],[bx+10,top+20],[bx-10,top+20]], "#8a4a32"); poly([[bx,top-18],[bx,top+10],[bx+17,top+8]], "#fff"); line([[bx,top+12],[bx,top-20]], "#5a3b28", 1.5);
+    oval(W*0.12, top+2, 34, 7, night ? "#223a4a" : "#6f9a78");
+  } else if (S.place === "desert") {
+    [["#e8b86a","#7a6550",74],["#dca455","#655242",50]].forEach(([day,dark,h],k) => { c.fillStyle = night ? dark : day; c.beginPath(); c.moveTo(0,G);
+      for (let x = 0; x <= W+8; x += 8) c.lineTo(x, G-h - Math.sin(x/(70+k*30)+k*2)*16); c.lineTo(W,G); c.fill(); });
+    poly([[W*0.7,G-70],[W*0.8,G-132],[W*0.9,G-70]], night ? "#8a7258" : "#d29a4e"); poly([[W*0.8,G-132],[W*0.9,G-70],[W*0.82,G-70]], "#00000022");
+    [0.14,0.38,0.62].forEach((p,i) => { const x = W*p, y = G-42, h = 30+i*7, col = night ? "#2f5a48" : "#4f8f4a"; line([[x,y],[x,y-h]], col, 8); line([[x,y-h*0.4],[x-11,y-h*0.45],[x-11,y-h*0.75]], col, 5); line([[x,y-h*0.55],[x+11,y-h*0.6],[x+11,y-h*0.9]], col, 5); });
+  }
+}
+function holidayFx(x){
+  const h = holiday(), th = treeH(), on = sprouted();
+  if (h === "maslenitsa") {
+    const px = W*0.62; line([[px,G],[px,G-52]],"#8a5a32",4); line([[px-20,G-38],[px+20,G-38]],"#8a5a32",4); poly([[px-17,G-8],[px,G-42],[px+17,G-8]],"#d6412f"); line([[px-14,G-18],[px+14,G-18]],"#ffd23f",3);
+    circle(px,G-52,10,"#f0d089"); eye(px-3,G-54,1.3); eye(px+4,G-54,1.3); poly([[px-13,G-55],[px,G-70],[px+13,G-55]],"#3f8fd8");
+    const bx = W*0.36; oval(bx,G-4,22,6,"#f4f1ea"); for (let i = 0; i < 6; i++) { oval(bx,G-8-i*4,16,4.5,i%2 ? "#e8a84a" : "#f2bc62"); } circle(bx,G-33,3.5,"#c8283c");
+    if (on) for (let i = 0; i < 12; i++) { const px2 = x+(rnd(i+70)-0.5)*th*0.62, py = G-th*(0.5+rnd(i+71)*0.34), col = ["#e2412f","#ffd23f","#3f8fd8","#4caf6a"][i%4]; line([[px2,py],[px2+Math.sin(time*3+i)*6,py+22]], col, 3); }
+  }
+  if (h === "easter") {
+    const egg = (px,py,i,r=7) => { const col = ["#e2555f","#4fa9dd","#f2c23a","#8fd16a","#b67ce0"][i%5]; oval(px,py,r*0.75,r,col); line([[px-r*0.65,py-1],[px-r*0.2,py+2],[px+r*0.2,py-1],[px+r*0.65,py+2]],"#fff",1.4); circle(px-r*0.25,py-r*0.45,1.3,"#ffffffcc"); };
+    for (let i = 0; i < 11; i++) egg(rnd(i+90)*W, G-4-rnd(i+91)*14, i);
+    if (on) for (let i = 0; i < 8; i++) { const px = x+(rnd(i+92)-0.5)*th*0.6, py = G-th*(0.48+rnd(i+93)*0.34); line([[px,py-10],[px,py-5]],"#d9c9a0",1); egg(px,py,i+2,6.5); }
+    const kx = W*0.36; rect(kx-14,G-28,28,28,"#d99a52",4); oval(kx,G-28,16,9,"#fff"); for (let i = 0; i < 8; i++) circle(kx-10+rnd(i+95)*20, G-33+rnd(i+96)*7, 1.6, ["#e2412f","#4caf6a","#f2c23a"][i%3]);
+  }
+  if (h === "halloween") {
+    const pumpkin = (px,r,i) => { [-0.6,0.6,0].forEach(d => oval(px+d*r*0.7,G-r*0.8,r*0.62,r*0.85,d ? "#e07a1e" : "#f28f2a")); line([[px,G-r*1.6],[px+3,G-r*2]],"#4a6b2a",3);
+      const lit = 0.75+Math.sin(time*7+i)*0.25; c.globalAlpha = lit; poly([[px-r*0.55,G-r],[px-r*0.2,G-r],[px-r*0.37,G-r*1.35]],"#fff3a0"); poly([[px+r*0.2,G-r],[px+r*0.55,G-r],[px+r*0.37,G-r*1.35]],"#fff3a0"); poly([[px-r*0.5,G-r*0.6],[px-r*0.15,G-r*0.35],[px,G-r*0.55],[px+r*0.15,G-r*0.35],[px+r*0.5,G-r*0.6],[px,G-r*0.15]],"#fff3a0"); c.globalAlpha = 1; };
+    pumpkin(W*0.31,15,0); pumpkin(W*0.42,10,1); pumpkin(W*0.62,19,2); pumpkin(W*0.9,11,3);
+    for (let i = 0; i < 5; i++) { const px = (time*(22+i*7)+i*97)%(W+60)-30, py = 90+i*26+Math.sin(time*3+i)*12, f = flap(9+i)*7; poly([[px,py],[px-13,py-f],[px-9,py+1],[px-5,py-2],[px,py+4],[px+5,py-2],[px+9,py+1],[px+13,py-f]],"#2b2140"); }
+    if (on) { const px = x-th*0.24, py = G-th*0.66; for (let i = 0; i < 6; i++) line([[px,py],[px+Math.cos(i*1.047)*20,py+Math.sin(i*1.047)*20]],"#ffffff99",0.8); for (const r of [8,15]) for (let i = 0; i < 6; i++) line([[px+Math.cos(i*1.047)*r,py+Math.sin(i*1.047)*r],[px+Math.cos((i+1)*1.047)*r,py+Math.sin((i+1)*1.047)*r]],"#ffffff99",0.8); }
+  }
+}
+function visitorFx(){
+  if (!S.visit) return;
+  const [px,py] = visitorPos(), hop = Math.abs(Math.sin(time*3))*5;
+  emoji(VISITORS[S.visit.who][0], px, py-hop, 40);
+  const by = py-52-hop; circle(px,by,17,"#fbf7e8"); poly([[px-5,by+14],[px+5,by+14],[px,by+23]],"#fbf7e8");
+  const it = S.visit.item; emoji(it === "leaves" ? "🍃" : ITEMS[it][0], px, by+1, 20);
+}
+const visitorPos = () => [W*0.8, G+1];
+
+function compostItem(){
+  const l = lv("compost"); if (!l) return;
+  const t = tierOf(l), x = W*0.4, wood = ["#3d2a1a","#8a5a32","#8a5a32","#3f7a5c","#4f6b8a","#b5523c"][t];
+  if (t === 0) { oval(x,G-3,16,7,wood); emoji("🍂",x,G-8,18); return; }
+  const boxes = t === 2 ? [-14,12] : [0];
+  boxes.forEach(d => { rect(x+d-13,G-26,26,26,wood,t >= 3 ? 9 : 3); line([[x+d-13,G-17],[x+d+13,G-17]],"#0004",2); line([[x+d-13,G-8],[x+d+13,G-8]],"#0004",2); emoji("🌿",x+d,G-29,14); });
+  if (t >= 4) { line([[x+9,G-26],[x+9,G-42]],"#8d98a0",4); for (let i = 0; i < 3; i++) { const q = (time*0.5+i/3)%1; circle(x+9+Math.sin(q*6)*3, G-44-q*18, 3+q*4, `rgba(255,255,255,${0.5*(1-q)})`); } }
+}
+function drainItem(){
+  const l = lv("drain"); if (!l) return;
+  const t = tierOf(l), y = G + (H-G)*0.5, end = W*0.34;
+  if (t === 0) line([[0,y],[end,y+8]],"#2a1a12",7);
+  else if (t === 1) for (let i = 0; i < 26; i++) circle(rnd(i+1800)*end, y+rnd(i+1801)*10, 2+rnd(i)*2, ["#c9c4bb","#9d9890","#e2ddd2"][i%3]);
+  else { line([[0,y],[end,y+8]], t >= 4 ? "#7d8a94" : "#b5653f", 10); for (let i = 1; i < 6; i++) line([[end*i/6,y+i*8/6-6],[end*i/6,y+i*8/6+6]], "#0005", 2);
+    if (t >= 3) { rect(end-9,y-6,18,30,"#8f8a82",4); oval(end,y+20,6,3,"#4aa8e0"); }
+    if (t === 5) { c.fillStyle = "#e8b23a"; c.beginPath(); c.arc(end*0.5,y+4,9,0,7); c.fill(); line([[end*0.5-9,y+4],[end*0.5+9,y+4]],"#7a5a12",2); line([[end*0.5,y-5],[end*0.5,y+13]],"#7a5a12",2); } }
+  for (let i = 0; i < 3; i++) { const q = (time*0.35+i/3)%1; circle(q*end, y+q*8, 2, "#7fd0ff"); }
+}
+function draw(){
+  const x = W*0.5, ny = isNewYear(), wt = tierOf(lv("water"));
+  sky(); lawn(); back(W*0.5, fence, 1); if (ny) garland(G-84);
+  // задний ряд
+  back(W*0.07, lamp); if (wt < 5) back(W*0.19, () => waterItem(x)); if (S.decor.fountain) back(W*0.31, () => decorOne("fountain"), 0.85);
+  if (S.decor.flag) back(W*0.68, () => decorOne("flag")); back(W*0.78, fertItem); back(W*0.91, beeItem);
+  if (ny) back(W*0.6, snowman, 0.85);
+  ground(); underground(x); drainItem(); roots(x); worms();
+  tree(x); bloomFx(x); if (ny) newYearTree(x); mulch(x); house(x);
+  // передний ряд
+  back(W*0.4, compostItem, 0.85);
+  bench(); hoe(); if (ny) gifts(x); if (wt === 5) waterItem(x);
+  birdItem(x); decor(x); holidayFx(x); life(x); visitorFx(); drawBasket(x); particles(); weather(); weatherFx(); fireflies(); if (ny) fireworks();
+  if (flash.t > 0) { // подсветка только что купленного
+    const p = {roots:[x,G+28], water:[W*0.19,G-52], hoe:[W*0.64,G-18], mulch:[x,G], minerals:[W*0.3,G+40], spring:[W*0.83,H-32], fence:[W*0.5,G-44], lamp:[W*0.07,G-60], bench:[W*0.35,G-16], house:[x,G*0.65], fert:[W*0.78,G-48], worms:[W*0.5,H-22], sun:[W*0.84,52], bees:[W*0.9,G-48], birds:[x,G*0.65], compost:[W*0.4,G-44], drain:[W*0.2,G+(H-G)*0.5]}[flash.id] || [x,G-30];
+    c.globalAlpha = flash.t; for (let i = 0; i < 8; i++) { const a = i*0.785, r = 15+(1-flash.t)*45; emoji("✨", p[0]+Math.cos(a)*r, p[1]+Math.sin(a)*r, 14); } c.globalAlpha = 1;
+  }
+  for (const p of pops) { c.globalAlpha = Math.min(1,p.life*2); c.font = "800 18px system-ui"; c.textAlign = "center"; c.lineWidth = 4; c.strokeStyle = "#fff"; c.strokeText(p.text,p.x,p.y); c.fillStyle = p.col; c.fillText(p.text,p.x,p.y); c.globalAlpha = 1; }
+}
+
+let recentTaps = [];
+cv.addEventListener("pointerdown", e => {
+  if (!e.isTrusted) return; // нажатия, созданные скриптом
+  const at = performance.now(); recentTaps = recentTaps.filter(v => at - v < 1000);
+  if (recentTaps.length >= 15) return; // быстрее человека: автокликер
+  recentTaps.push(at);
+  const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  const near = (p, d) => Math.hypot(p[0]-x, p[1]-y) < d;
+  if (pest && near(pestPos(), 34)) {
+    const reward = leafTap()*15; S.leaves += reward; S.total += reward; S.pests++; endPest();
+    pops.push({x, y, life:1, text:`+${fmt(reward)} 🍃`, col:"#3f6d27"}); haptic("ok"); sound("buy"); checkAch(); save(); return hud();
+  }
+  if (fruitsReady() && fruitSpots(W*0.5).some(p => near(p, 24))) return harvest();
+  if (starNight() && near(starPos(), 40)) {
+    const gain = sprouted() ? leafTap()*40 + leafSec()*60 : 40;
+    if (sprouted()) { S.leaves += gain; S.total += gain; } else S.earth += gain;
+    S.starDay = gameDay(); S.stars++; toast(`🌠 Желание загадано: +${fmt(gain)} ${sprouted() ? "🍃" : "🟤"}`); haptic("ok"); sound("buy"); checkAch(); save(); return hud();
+  }
+  if (S.visit && near([visitorPos()[0], visitorPos()[1]-30], 36)) return openSheet("guest");
+  showMenu(false);
+  const soil = !sprouted() || y > G;
+  const n = soil ? earthTap() : leafTap();
+  if (soil) S.earth += n; else { S.leaves += n; S.total += n; shake = 1; }
+  S.taps++; dirty = true; if (soil && S.taps % 4 === 0) gainXp(1);
+  pops.push({x, y, life:1, text:`+${fmt(n)} ${soil ? "🟤" : "🍃"}`, col: soil ? "#6b4226" : "#3f6d27"});
+  if (pops.length > 25) pops.shift();
+  if (!soil) { const t = TREES.find(v => v.id === S.tree); burst(x, y, 4, season() === 3 ? ["#d98a26","#e8b530","#c4561f"] : t.leaves, 0.8); }
+  else burst(x, y, 3, ["#8a5c38","#6d4429"], 0.5);
+  haptic("tap"); sound(soil ? "soil" : "leaf"); checkAch(); hud();
+});
+
+/* ---------- Цикл ---------- */
+let last = 0;
+function frame(now){
+  requestAnimationFrame(frame); // следующий кадр заказываем заранее
+  const dt = last ? Math.min(0.1, (now-last)/1000) : 0; last = now; time += dt;
+  shake = Math.max(0, shake - dt*4); flash.t = Math.max(0, flash.t - dt);
+  for (let i = pops.length-1; i >= 0; i--) { pops[i].y -= 45*dt; if ((pops[i].life -= dt) <= 0) pops.splice(i,1); }
+  if (W && H) { const to = targetH(); shownH = shownH ? shownH + (to - shownH)*Math.min(1, dt*2.5) : to; }
+  basket = Math.max(0, basket - dt);
+  for (let i = parts.length-1; i >= 0; i--) { const q = parts[i]; q.vy += q.g*dt; q.x += q.vx*dt; q.y += q.vy*dt; q.rot += dt*5; if ((q.life -= dt) <= 0) parts.splice(i,1); }
+  if (W && H) draw();
+}
+function start(){
+  if (!S.shovelAt) S.shovelAt = now();
+  setInterval(ambience, 500);
+  if (S.startAt && S.dayMs !== DAY_MS) S.startAt = now() - (now() - S.startAt) * DAY_MS / (S.dayMs || 5*60e3); // пересчёт после смены длины дня
+  S.dayMs = DAY_MS;
+  let tick = now(), n = 0, syncing = false;
+  quests(); collectOffline(); renderList(); dailyGift(); checkAch(); resize(); requestAnimationFrame(frame);
+  setInterval(() => {
+    if (syncing) return;
+    const t = now(), dt = document.hidden ? 0 : Math.min(2, Math.max(0, t - tick)/1000); tick = t; // время без игры считает collectOffline
+    const gain = leafSec()*dt;
+    S.leaves += gain; S.total += gain; S.earth += earthSec()*dt;
+    if (gain || earthSec()) dirty = true;
+    pestTick(dt);
+    const feast = holiday();
+    if (feast && !document.hidden) { const d = gameDate(), key = feast + (d.getUTCFullYear() + (d.getUTCMonth() === 11 ? 1 : 0));
+      if (S.holiSeen !== key) { S.holiSeen = key; celebrate(HOLIDAYS[feast].hello); save(); } }
+    visitTick(); if (sheet === "beds" || sheet === "dig" || sheet === "guest") drawSheet();
+    if (!S.bloomed && blooming()) { S.bloomed = true; toast("🌺 Твоё дерево впервые зацвело!"); checkAch(); save(); }
+    if (lv("water") && !document.hidden && n % 10 === 9) sound("drop");
+    checkAch(); hud();
+    if (++n % 5 === 0) { if (dirty && !document.hidden) save(); if (tab === "profile" || tab === "eco") renderList(); }
+    if (tab === "soil") renderList();
+    if (season() !== S.lastSeason) { if (S.lastSeason >= 0) toast(`${SEASONS[season()].ico} ${["Наступила зима","Наступила весна","Наступило лето","Наступила осень"][season()]}!`); S.lastSeason = season(); renderList(); }
+  }, 1000);
+  document.addEventListener("visibilitychange", async () => {
+    if (document.hidden) return save();
+    syncing = true; await syncTime(); tick = now(); collectOffline(); dailyGift(); syncing = false;
+  });
+  window.addEventListener("pagehide", save);
+  if (!S.tutorial && !S.taps) openSheet("help");
+}
+if (tg) {
+  tg.ready(); tg.expand();
+  if (tgAt("6.1")) { tg.setBackgroundColor("#17291f"); if (tgAt("7.10")) tg.setBottomBarColor("#101e16"); }
+  if (tgAt("7.7")) tg.disableVerticalSwipes();
+}
+load(() => syncTime().then(start));
+})();
+</script>
+</body>
+</html>
